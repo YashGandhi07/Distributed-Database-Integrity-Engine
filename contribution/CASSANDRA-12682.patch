@@ -15,8 +15,7 @@ SSTables with valid checksums.
 
 patch by <author>; reviewed by <reviewer> for CASSANDRA-12682
 
-Generated-by: Claude Opus 5.6
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Assisted-by: Claude Code:claude-opus-5-6
 ---
  CHANGES.txt                                   |   1 +
  NEWS.txt                                      |  14 +
@@ -1706,8 +1705,7 @@ change.
 
 patch by <author>; reviewed by <reviewer> for CASSANDRA-12682
 
-Generated-by: Claude Opus 5.6
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Assisted-by: Claude Code:claude-opus-5-6
 ---
  NEWS.txt                                      |  5 ++--
  .../pages/developing/cql/cql_singlefile.adoc  |  2 +-
