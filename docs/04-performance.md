@@ -73,7 +73,9 @@ compress, so LZ4 has no advantage in space.
 
 What this says:
 
-- Only the bytes read per operation differ clearly; all ranges of CPU and throughput on Linux overlap. Containers add noise.
+- Only the bytes read per operation differ clearly; all ranges of CPU and throughput on Linux overlap. Containers add noise, and CPU
+  time was read from `ps`, which on Linux counts whole seconds: up to 3% error of its own. (The tool now reads `/proc`; these runs
+  were made before.)
 - **The patch makes an uncompressed table about as expensive as `NoopCompressor`**, with a fifth fewer bytes read. It is not a
   faster way to get verified reads worth switching for.
 - So whoever creates a new table does not need the patch: compression, which is the default, already protects it. The patch is for

@@ -85,6 +85,8 @@ def usage(pid: int) -> dict:
             raise OSError("proc_pid_rusage failed")
         result |= {"read_mb": info.diskio_bytesread / 2**20, "written_mb": info.diskio_byteswritten / 2**20}
     else:
+        # ps on Linux shows whole seconds only
+        result["cpu_s"] = sum(map(int, Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()[11:13])) / os.sysconf("SC_CLK_TCK")
         io = dict(line.split(": ") for line in Path(f"/proc/{pid}/io").read_text().splitlines())
         result |= {"read_mb": int(io["read_bytes"]) / 2**20, "written_mb": int(io["write_bytes"]) / 2**20}
     return result
