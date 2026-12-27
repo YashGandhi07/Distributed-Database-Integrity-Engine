@@ -1,0 +1,46 @@
+{
+ "format": 1,
+ "experiment": "compatibility",
+ "label": "patched16",
+ "parameters": {
+  "seed": 1,
+  "old": "apache-cassandra-5.0.9"
+ },
+ "time": "2026-12-26T15:20:01+00:00",
+ "seconds": 10.0,
+ "environment": {
+  "cassandra_commit": "af83d99fcef217a74b6c93e59163e80212a4275f",
+  "cassandra_branch": "CASSANDRA-12682-16k/trunk",
+  "uncommitted_source_changes": false,
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.7",
+  "java": "openjdk version \"17.0.20.1\" 2026-08-18"
+ },
+ "checks": {
+  "old files are readable": true,
+  "no wrong data returned": true
+ },
+ "result": {
+  "files": [
+   "nb-1-big-Data.db"
+  ],
+  "offline_checksums_ok": true,
+  "reads_intact": {
+   "correct": 5000,
+   "wrong": 0,
+   "missing": 0,
+   "failed": 0,
+   "errors": {}
+  },
+  "reads_damaged": {
+   "correct": 4138,
+   "wrong": 0,
+   "missing": 0,
+   "failed": 862,
+   "errors": {
+    "ReadFailure": 862
+   }
+  }
+ }
+}

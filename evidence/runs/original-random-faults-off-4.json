@@ -1,0 +1,585 @@
+{
+ "format": 1,
+ "experiment": "random-faults",
+ "label": "original",
+ "parameters": {
+  "seed": 4,
+  "compression": "off",
+  "keys": 3000,
+  "rounds": 40
+ },
+ "time": "2026-12-26T15:33:48+00:00",
+ "seconds": 17.3,
+ "environment": {
+  "cassandra_commit": "c2432d3e5ce6734d5fd0228838b1ee3db2dd5459",
+  "cassandra_branch": "trunk",
+  "uncommitted_source_changes": false,
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.7",
+  "java": "openjdk version \"17.0.20.1\" 2026-08-18"
+ },
+ "checks": {
+  "no wrong data returned": false,
+  "nothing silently missing": false,
+  "no false alarm on intact data": true
+ },
+ "result": {
+  "reads_before_any_fault": {
+   "correct": 3000,
+   "wrong": 0,
+   "missing": 0,
+   "failed": 0,
+   "errors": {}
+  },
+  "rounds": [
+   {
+    "kind": "bit_flip",
+    "offset": 247514,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2999,
+     "wrong": 1,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    }
+   },
+   {
+    "kind": "zero_block",
+    "offset": 106496,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 20,
+     "errors": {
+      "ReadFailure": 20
+     }
+    }
+   },
+   {
+    "kind": "garbage_block",
+    "offset": 413696,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 3,
+     "missing": 9,
+     "failed": 8,
+     "errors": {
+      "ReadFailure": 8
+     }
+    }
+   },
+   {
+    "kind": "truncate",
+    "offset": 608021,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2789,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 211,
+     "errors": {
+      "ReadFailure": 211
+     }
+    }
+   },
+   {
+    "kind": "bit_flip",
+    "offset": 79389,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2999,
+     "wrong": 1,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    }
+   },
+   {
+    "kind": "zero_block",
+    "offset": 24576,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 20,
+     "errors": {
+      "ReadFailure": 20
+     }
+    }
+   },
+   {
+    "kind": "garbage_block",
+    "offset": 188416,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 1,
+     "missing": 8,
+     "failed": 11,
+     "errors": {
+      "ReadFailure": 11
+     }
+    }
+   },
+   {
+    "kind": "truncate",
+    "offset": 611923,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2807,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 193,
+     "errors": {
+      "ReadFailure": 193
+     }
+    }
+   },
+   {
+    "kind": "bit_flip",
+    "offset": 155294,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2999,
+     "wrong": 1,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    }
+   },
+   {
+    "kind": "zero_block",
+    "offset": 651264,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2988,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 12,
+     "errors": {
+      "ReadFailure": 12
+     }
+    }
+   },
+   {
+    "kind": "garbage_block",
+    "offset": 536576,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2981,
+     "wrong": 0,
+     "missing": 10,
+     "failed": 9,
+     "errors": {
+      "ReadFailure": 9
+     }
+    }
+   },
+   {
+    "kind": "truncate",
+    "offset": 622474,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2856,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 144,
+     "errors": {
+      "ReadFailure": 144
+     }
+    }
+   },
+   {
+    "kind": "bit_flip",
+    "offset": 195094,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2999,
+     "wrong": 1,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    }
+   },
+   {
+    "kind": "zero_block",
+    "offset": 278528,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2981,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 19,
+     "errors": {
+      "ReadFailure": 19
+     }
+    }
+   },
+   {
+    "kind": "garbage_block",
+    "offset": 385024,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 1,
+     "missing": 8,
+     "failed": 11,
+     "errors": {
+      "ReadFailure": 11
+     }
+    }
+   },
+   {
+    "kind": "truncate",
+    "offset": 592241,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2717,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 283,
+     "errors": {
+      "ReadFailure": 283
+     }
+    }
+   },
+   {
+    "kind": "bit_flip",
+    "offset": 356028,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2999,
+     "wrong": 1,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    }
+   },
+   {
+    "kind": "zero_block",
+    "offset": 94208,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 20,
+     "errors": {
+      "ReadFailure": 20
+     }
+    }
+   },
+   {
+    "kind": "garbage_block",
+    "offset": 131072,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 1,
+     "missing": 6,
+     "failed": 13,
+     "errors": {
+      "ReadFailure": 13
+     }
+    }
+   },
+   {
+    "kind": "truncate",
+    "offset": 610637,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2801,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 199,
+     "errors": {
+      "ReadFailure": 199
+     }
+    }
+   },
+   {
+    "kind": "bit_flip",
+    "offset": 264333,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2999,
+     "wrong": 1,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    }
+   },
+   {
+    "kind": "zero_block",
+    "offset": 262144,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 20,
+     "errors": {
+      "ReadFailure": 20
+     }
+    }
+   },
+   {
+    "kind": "garbage_block",
+    "offset": 585728,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 1,
+     "missing": 8,
+     "failed": 11,
+     "errors": {
+      "ReadFailure": 11
+     }
+    }
+   },
+   {
+    "kind": "truncate",
+    "offset": 637054,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2923,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 77,
+     "errors": {
+      "ReadFailure": 77
+     }
+    }
+   },
+   {
+    "kind": "bit_flip",
+    "offset": 196400,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2999,
+     "wrong": 1,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    }
+   },
+   {
+    "kind": "zero_block",
+    "offset": 208896,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 20,
+     "errors": {
+      "ReadFailure": 20
+     }
+    }
+   },
+   {
+    "kind": "garbage_block",
+    "offset": 262144,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 2,
+     "missing": 9,
+     "failed": 9,
+     "errors": {
+      "ReadFailure": 9
+     }
+    }
+   },
+   {
+    "kind": "truncate",
+    "offset": 649894,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2982,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 18,
+     "errors": {
+      "ReadFailure": 18
+     }
+    }
+   },
+   {
+    "kind": "bit_flip",
+    "offset": 205223,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2999,
+     "wrong": 1,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    }
+   },
+   {
+    "kind": "zero_block",
+    "offset": 634880,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2981,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 19,
+     "errors": {
+      "ReadFailure": 19
+     }
+    }
+   },
+   {
+    "kind": "garbage_block",
+    "offset": 294912,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 2,
+     "missing": 11,
+     "failed": 7,
+     "errors": {
+      "ReadFailure": 7
+     }
+    }
+   },
+   {
+    "kind": "truncate",
+    "offset": 640193,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2937,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 63,
+     "errors": {
+      "ReadFailure": 63
+     }
+    }
+   },
+   {
+    "kind": "bit_flip",
+    "offset": 584747,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2999,
+     "wrong": 1,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    }
+   },
+   {
+    "kind": "zero_block",
+    "offset": 176128,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2981,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 19,
+     "errors": {
+      "ReadFailure": 19
+     }
+    }
+   },
+   {
+    "kind": "garbage_block",
+    "offset": 151552,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 0,
+     "missing": 11,
+     "failed": 9,
+     "errors": {
+      "ReadFailure": 9
+     }
+    }
+   },
+   {
+    "kind": "truncate",
+    "offset": 595978,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2734,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 266,
+     "errors": {
+      "ReadFailure": 266
+     }
+    }
+   },
+   {
+    "kind": "bit_flip",
+    "offset": 194019,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2999,
+     "wrong": 1,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    }
+   },
+   {
+    "kind": "zero_block",
+    "offset": 434176,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 20,
+     "errors": {
+      "ReadFailure": 20
+     }
+    }
+   },
+   {
+    "kind": "garbage_block",
+    "offset": 380928,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2980,
+     "wrong": 1,
+     "missing": 8,
+     "failed": 11,
+     "errors": {
+      "ReadFailure": 11
+     }
+    }
+   },
+   {
+    "kind": "truncate",
+    "offset": 649207,
+    "offline_detected": true,
+    "reads": {
+     "correct": 2978,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 22,
+     "errors": {
+      "ReadFailure": 22
+     }
+    }
+   }
+  ],
+  "reads_after_undo": {
+   "correct": 3000,
+   "wrong": 0,
+   "missing": 0,
+   "failed": 0,
+   "errors": {}
+  }
+ }
+}

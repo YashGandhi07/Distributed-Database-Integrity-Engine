@@ -1,0 +1,111 @@
+{
+ "format": 1,
+ "experiment": "chaos",
+ "label": "linux-patched-final",
+ "parameters": {
+  "seed": 2026,
+  "compression": "off",
+  "keys": 5000,
+  "seconds": 60
+ },
+ "time": "2026-12-27T04:27:17+00:00",
+ "seconds": 77.7,
+ "environment": {
+  "cassandra_commit": "8890aacaf26083fbeac7aa5b214586416dde3e5e",
+  "cassandra_branch": "CASSANDRA-12682-16k/trunk",
+  "uncommitted_source_changes": false,
+  "platform": "Linux-7.0.14-linuxkit-aarch64-with-glibc2.43",
+  "machine": "aarch64",
+  "python": "3.14.4",
+  "java": "openjdk version \"17.0.21.1\" 2026-11-17"
+ },
+ "checks": {
+  "no wrong data returned": true,
+  "requests were served": true
+ },
+ "result": {
+  "counts": {
+   "reads_correct": 212643,
+   "writes_ok": 4624,
+   "reads_failed_corruption_or_failure": 12054
+  },
+  "wrong_reads": [],
+  "events": [
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 0.9
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 2.6
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 4.1
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 5.5
+   },
+   {
+    "action": "restart",
+    "node": 3,
+    "at": 14.2
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 15.9
+   },
+   {
+    "action": "restart",
+    "node": 2,
+    "at": 24.0
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 25.6
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 27.1
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 32.1
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 33.6
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 41.3
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 3,
+    "at": 54.3
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 56.0
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 61.0
+   }
+  ]
+ }
+}

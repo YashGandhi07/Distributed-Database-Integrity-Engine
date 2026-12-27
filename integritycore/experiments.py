@@ -188,6 +188,30 @@ def recovery(cluster: Cluster, seed: int, compression: str = "off", keys: int = 
     return {"cycles": result}
 
 
+def streaming(cluster: Cluster, seed: int, compression: str = "off", keys: int = 2000, corruptions: int = 10) -> dict:
+    """One replica holds corrupt values, another loses its disk and is filled again by streaming from the others."""
+    data, rng = Dataset(seed, keys), random.Random(seed)
+    with cluster.connect(1) as session:
+        create_table(session, compression, 3)
+        load(session, data)
+        _flush(cluster)
+        victims, injected = _corrupt_values(cluster, 2, data, rng, corruptions, True)
+        lost = cluster[3]
+        lost.nodetool("drain")
+        lost.stop()
+        for path in lost.data_files(KEYSPACE, TABLE):
+            for component in path.parent.glob(path.name.removesuffix("Data.db") + "*"):
+                component.unlink()
+        shutil.rmtree(lost.root / "commitlog")
+        lost.start()
+        rebuild = lost.nodetool("repair", "-full", KEYSPACE, TABLE, check=False)
+        _flush(cluster)
+        return {"faults": [f.as_dict() for f in injected], "repair_ok": rebuild.returncode == 0,
+                "files_on_the_new_disk": len(lost.data_files(KEYSPACE, TABLE)),
+                "disks": inspect(cluster, [data.corrupt(k, True) for k in victims]),
+                "reads": read_all(session, data, ConsistencyLevel.ALL)}
+
+
 class _History:
     """For every key the last acknowledged and the last attempted generation. One writer per key."""
 
@@ -334,7 +358,7 @@ def compatibility(old: Path, old_java: Path | None, source: Path, root: Path, se
     return {"files": written, "offline_checksums_ok": offline, "reads_intact": intact, "reads_damaged": damaged}
 
 
-EXPERIMENTS = {f.__name__.replace("_", "-"): f for f in (propagation, compaction, random_faults, recovery, chaos)}
+EXPERIMENTS = {f.__name__.replace("_", "-"): f for f in (propagation, compaction, random_faults, recovery, streaming, chaos)}
 CLUSTER_SIZE = {"compaction": 1, "random-faults": 1}
 
 
@@ -344,6 +368,9 @@ def verdict(name: str, r: dict) -> dict[str, bool]:
         return {"no wrong data returned": r["reads"]["wrong"] == 0,
                 "nothing lost": r["reads"]["missing"] == 0,
                 "healthy replicas not overwritten": all(d["corrupt_values"] == 0 for d in r["disks"] if d["node"] != 1)}
+    if name == "streaming":
+        return {"no wrong data returned": r["reads"]["wrong"] == 0,
+                "other replicas not overwritten": all(d["corrupt_values"] == 0 for d in r["disks"] if d["node"] != 2)}
     if name == "compaction":
         return {"corruption stays detectable": all(d["corrupt_values_with_valid_checksums"] == 0 for d in r["disks"])}
     if name == "random-faults":

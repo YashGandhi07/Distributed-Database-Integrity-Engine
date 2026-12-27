@@ -1,0 +1,59 @@
+{
+ "format": 1,
+ "experiment": "recovery",
+ "label": "original",
+ "parameters": {
+  "seed": 1,
+  "compression": "noop",
+  "keys": 1500,
+  "cycles": 1
+ },
+ "time": "2026-12-26T14:13:32+00:00",
+ "seconds": 37.9,
+ "environment": {
+  "cassandra_commit": "c2432d3e5ce6734d5fd0228838b1ee3db2dd5459",
+  "cassandra_branch": "trunk",
+  "uncommitted_source_changes": false,
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.7",
+  "java": "openjdk version \"17.0.20.1\" 2026-08-18"
+ },
+ "checks": {
+  "no wrong data returned": true,
+  "all data back after recovery": true,
+  "all checksums valid after recovery": true
+ },
+ "result": {
+  "cycles": [
+   {
+    "node": 2,
+    "fault_offset": 131072,
+    "reads_while_damaged": {
+     "correct": 1349,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 151,
+     "errors": {
+      "ReadFailure": 151
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [
+     "pa-1-big-Data.db"
+    ],
+    "scrub_ok": true,
+    "repair_ok": true,
+    "seconds_to_recover": 12.5,
+    "reads_after_recovery": {
+     "correct": 1500,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   }
+  ]
+ }
+}

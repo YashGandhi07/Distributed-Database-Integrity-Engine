@@ -1,0 +1,115 @@
+{
+ "format": 1,
+ "experiment": "recovery",
+ "label": "original",
+ "parameters": {
+  "seed": 1,
+  "compression": "off",
+  "keys": 1500,
+  "cycles": 3
+ },
+ "time": "2026-12-26T14:12:54+00:00",
+ "seconds": 64.4,
+ "environment": {
+  "cassandra_commit": "c2432d3e5ce6734d5fd0228838b1ee3db2dd5459",
+  "cassandra_branch": "trunk",
+  "uncommitted_source_changes": false,
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.7",
+  "java": "openjdk version \"17.0.20.1\" 2026-08-18"
+ },
+ "checks": {
+  "no wrong data returned": false,
+  "all data back after recovery": false,
+  "all checksums valid after recovery": true
+ },
+ "result": {
+  "cycles": [
+   {
+    "node": 2,
+    "fault_offset": 131072,
+    "reads_while_damaged": {
+     "correct": 1494,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 6,
+     "errors": {
+      "ReadFailure": 6
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [
+     "pa-1-big-Data.db"
+    ],
+    "scrub_ok": true,
+    "repair_ok": true,
+    "seconds_to_recover": 13.1,
+    "reads_after_recovery": {
+     "correct": 1494,
+     "wrong": 0,
+     "missing": 6,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   },
+   {
+    "node": 2,
+    "fault_offset": 311296,
+    "reads_while_damaged": {
+     "correct": 1476,
+     "wrong": 0,
+     "missing": 6,
+     "failed": 18,
+     "errors": {
+      "ReadFailure": 18
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [
+     "pa-8-big-Data.db"
+    ],
+    "scrub_ok": true,
+    "repair_ok": true,
+    "seconds_to_recover": 13.3,
+    "reads_after_recovery": {
+     "correct": 1490,
+     "wrong": 0,
+     "missing": 10,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   },
+   {
+    "node": 2,
+    "fault_offset": 294912,
+    "reads_while_damaged": {
+     "correct": 1476,
+     "wrong": 1,
+     "missing": 11,
+     "failed": 12,
+     "errors": {
+      "ReadFailure": 12
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [
+     "pa-15-big-Data.db"
+    ],
+    "scrub_ok": true,
+    "repair_ok": false,
+    "seconds_to_recover": 12.9,
+    "reads_after_recovery": {
+     "correct": 1483,
+     "wrong": 1,
+     "missing": 16,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   }
+  ]
+ }
+}
