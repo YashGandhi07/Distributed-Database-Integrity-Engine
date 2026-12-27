@@ -5,7 +5,8 @@ returned as if it were right, copied to healthy replicas by read repair, and giv
 ([CASSANDRA-12682](https://issues.apache.org/jira/browse/CASSANDRA-12682),
 [CASSANDRA-10154](https://issues.apache.org/jira/browse/CASSANDRA-10154)).
 
-This repository has a patch and a toolkit which shows the problem and the fix on real clusters.
+This repository has a patch, a toolkit which proves the problem and the fix on real clusters, and lessons that explain
+everything from the beginning.
 
 | | Original | Patched |
 |---|---|---|
@@ -14,14 +15,13 @@ This repository has a patch and a toolkit which shows the problem and the fix on
 | Random faults that silently gave wrong or missing data | 99 of 200 | 0 of 200 |
 | Damaged values hidden by compaction | 10 of 10 | 0 |
 
-The price: reads of damaged data fail, and each small read costs more CPU, because a whole chunk is checked.
+The price: reads of damaged data fail, a small read costs about 8% more CPU (23% for files written before the patch), and on Linux
+it reads 1.8 times as much from disk. New tables don't need any of this: compression, the default, always checked. The patch
+protects tables that were made without it, including the files they already have.
+[Reliability](docs/03-reliability.md) · [Performance](docs/04-performance.md)
 
-**Status: 0.1, a research project tested on one Mac.** The patch has not been submitted to or reviewed by the Cassandra project.
-Do not use it in production. The records behind the table, the benchmarks and further experiments are still being reviewed
-and will follow in later releases; until then, repeat the experiments with the commands below.
-
-The behaviour was described by others: the reporters of the two issues, and Ganesan et al., *Redundancy Does Not Imply
-Fault Tolerance*, FAST 2017.
+**Status:** research project, tested on one Mac, on Linux in Docker, and in part on an x86 machine at GitHub. The patch has not been submitted to or reviewed by the Cassandra project.
+Do not use it in production. The issues were found by others; see [research](docs/01-research.md) for credits.
 
 ## Setup
 
@@ -43,11 +43,14 @@ cd upstream/cassandra-patched && git am ../../contribution/CASSANDRA-12682.patch
 ```sh
 integritycore run propagation --source upstream/cassandra --label original --seed 1
 integritycore run propagation --source upstream/cassandra-patched --label patched --seed 1
-integritycore run --help                 # compaction, random-faults, recovery, chaos
-integritycore replay runs/original-propagation-off-1.json --source upstream/cassandra
+integritycore run --help                 # compaction, random-faults, recovery, streaming, chaos
+integritycore replay evidence/runs/original-propagation-off-1.json --source upstream/cassandra
 integritycore verify /path/to/table      # read-only checksum check without Cassandra
-integritycore report runs/*.json
+integritycore report evidence/runs/*.json
+integritycore bench --build original=upstream/cassandra --build patched=upstream/cassandra-patched
 ```
+
+On Linux through Docker: `linux/run.sh`; see the comments in it.
 
 The exit status is 0 if the integrity checks hold, 1 if one is violated and 2 if the run failed. Clusters listen on
 127.0.0.1 only, and faults can be injected only into files of clusters the toolkit has created.
@@ -56,9 +59,18 @@ The exit status is 0 if the integrity checks hold, 1 if one is violated and 2 if
 
 | | |
 |---|---|
-| `integritycore/` | fault injection, clusters, experiments, verification, reports |
-| `tests/` | regression tests of the toolkit; they need no Cassandra |
-| `contribution/` | the patch for Cassandra with its own regression tests, and the [root cause](contribution/root-cause.md) |
+| `integritycore/`, `tests/` | toolkit |
+| `contribution/` | patch, root cause analysis and pull request text |
+| `evidence/` | records of the runs behind every number |
+| `docs/` | [audit: what is verified and what isn't](docs/FINAL_ENGINEERING_AUDIT.md), [research](docs/01-research.md), [architecture](docs/02-architecture.md), results, [handoff](docs/PROJECT_HANDOFF.md) |
+| `docs/learning/` | [20 lessons](docs/learning/README.md) |
 
 Apache License 2.0. Apache Cassandra is a trademark of the Apache Software Foundation, which is not involved in this
 project. Large parts were written with an AI assistant (Claude) and checked by the experiments described here.
+
+## Verifying a PersonalCloud server
+
+`integritycore cloud URL` checks a separate PersonalCloud server from outside: it stores data it makes up, then compares the live
+database, the file storage and a restored backup with its own copy. The projects share no code, and this needs neither Cassandra nor
+its driver: `pip install .` is enough. Put a credential with the scopes `verify` and `integrity` in `INTEGRITYCORE_CLOUD_TOKEN`;
+`--publish` also files the result in that server's portal. `.github/workflows/cloud.yml` does it once a day.

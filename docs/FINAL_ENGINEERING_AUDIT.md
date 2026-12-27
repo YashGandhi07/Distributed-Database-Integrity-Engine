@@ -1,0 +1,84 @@
+# Final engineering audit
+
+26 December 2026. Written by the project about itself; nobody outside has reviewed it. Status words:
+
+- **Verified:** ran, with the evidence named
+- **Partial:** works, but not everything was tried
+- **Not done:** with the reason
+
+Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` (four commits, contained in `contribution/CASSANDRA-12682.patch`).
+
+## Components
+
+| Component | Where | Status | Evidence |
+|---|---|---|---|
+| Uncompressed files are checked on each kind of read | `io/util/ChecksummedChunkReader`, `FileHandle` | **Verified** | `SilentCorruptionTest`: 16 of 16 pass, 13 of 16 fail on trunk |
+| 16 KiB checksum chunks, old files still readable | `DataIntegrityMetadata`, `ChecksummedSequentialWriter` | **Verified** | `ChecksummedChunkReaderTest` 8 of 8; compatibility below |
+| Right digest after scrub | `ChecksumWriter`, `CompressedSequentialWriter` | **Verified** | `CompressedSequentialWriterTest` 17 of 17; 6 fail without it |
+| Online scrub of suspect files | `ColumnFamilyStore` | **Verified** | recovery with seed 11: the original leaves the damaged file and ends with 4 wrong and 12 missing keys; patched: none |
+| Files written by 4.0.21, 4.1.12 and 5.0.9 | | **Verified** | `evidence/linux/*compatibility*`: 5,000 of 5,000 keys correct each; after damage 0 wrong |
+| Damage isn't copied by read repair | | **Verified** | `propagation`, `CorruptionPropagationTest`, also during a partition |
+| Compaction doesn't hide damage | | **Verified** | `compaction`: 10 of 10 hidden on trunk, 0 patched |
+| Streaming and full repair | | **Verified** | `streaming`: 10 wrong on trunk, 0 patched; repair reports an error |
+| Crash recovery, restarts | | **Verified** | `chaos`: Linux 0 wrong of 212,643; macOS 0 of 2,984,616 in ten minutes |
+| x86 | `ci.yml`, job `cluster` | **Verified** for two experiments | GitHub's x86-64 machine builds Cassandra with the patch; `propagation` and `compaction` pass: [run](https://github.com/YashGandhi07/IntegrityCore/actions/runs/52057445833) |
+| Existing tests of Cassandra | `linux/regression.sh` | **Partial** | 397 classes around storage, 3,843 tests, pass; 23 skipped by Cassandra. The complete suites need CI capacity |
+| Fault injection toolkit | `integritycore/` | **Verified** | 34 tests in CI; every run repeatable by seed |
+| Benchmarks | `docs/04-performance.md` | **Partial** | one computer, macOS and Linux in Docker; no real servers |
+| PersonalCloud connector | `integritycore/cloud.py` | **Verified** | `tests/test_cloud.py` in CI; runs against the live server |
+| Submission to Apache | `contribution/` | **Not done** | prepared; waits for the author's approval |
+
+## Commands
+
+```bash
+pytest -q                                                        # 34 passed
+linux/run.sh setup                                               # copies the built trees into a Docker volume
+linux/run.sh integritycore run propagation --source upstream/cassandra-patched --seed 2026
+linux/regression.sh cassandra-patched16 3                        # 397 classes, about 80 minutes
+integritycore report evidence/runs/*.json                        # every number again from the records
+```
+
+The patch was applied with `git am` to a clean checkout of `c2432d3e5ce6`; the result is the tested tree, bit for bit.
+
+## Code
+
+| | |
+|---|---|
+| Patch, source | 13 files, 432 lines added, 18 removed |
+| Patch, tests | 8 files, 871 lines added, 3 removed |
+| Toolkit with tests and scripts | 1,875 lines |
+| Repeated code (jscpd) | 0% |
+| Complexity (radon) | five functions of 15 or more; the highest is the command line's `main`, 34, one branch per command |
+| Coverage of the unit tests | 53%. Faults, file checks, reports and the connector 91 to 97%; clusters, experiments and benchmarks 15 to 43%, because they need real Cassandra processes and are exercised by the recorded runs instead |
+
+The checkstyle rules of Cassandra pass on the patched tree.
+
+## What the patch is worth, honestly
+
+New tables are compressed by default, and compressed tables always had checksums. The same protection exists today, without any patch, through
+`NoopCompressor`. On Linux it reads 21.8 KB from disk per operation, the patched build 17.3 KB and the original 9.7 KB.
+The patch is for tables that were created without compression: it protects them after an upgrade, **including the files they already have**,
+without changing the schema or rewriting data. Whether that is worth a change of behaviour is a question for the maintainers.
+
+## History of publication
+
+Each milestone went through its own pull request and CI: 1 stable core, 2 regression tests (#1), 3 fault injection (#2),
+4 benchmarks (#3), 5 compatibility (#4), 6 PersonalCloud connector (#5), 7 documentation (#6). CI stopped #3 once: on Linux the tool measured CPU time
+in whole seconds. It was corrected, and the [performance document](04-performance.md) names the effect on earlier numbers.
+
+## Known limits
+
+1. Reads of damaged data fail instead of being repaired by themselves. The operator has to scrub and repair.
+2. A lost or missing `CRC.db` means unchecked reads, with a warning.
+3. With `bti`, damage in a partition's header doesn't mark the file as suspect (existing behaviour).
+4. Damage in memory before the checksum is written can't be found.
+5. Cost: small reads from disk on Linux read 1.8 times as much.
+6. Not tested: performance on x86, real disks, terabytes, days of load, clusters over several machines.
+
+## Actions for the author
+
+0. Optional: switch on the daily check of PersonalCloud, in this folder:
+   `gh variable set CLOUD_URL --body https://PROJECT.supabase.co/functions/v1/api` and
+   `gh secret set INTEGRITYCORE_CLOUD_TOKEN < ../personal-cloud/.tools/integrity-token`
+1. Read `contribution/pull-request.md`, then decide about asking on CASSANDRA-12682.
+2. Work through [the lessons](learning/README.md) before any discussion there: the questions will be about the code.
