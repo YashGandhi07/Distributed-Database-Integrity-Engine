@@ -44,7 +44,7 @@ network partition), `ChecksummedChunkReaderTest`. `CompressedSequentialWriterTes
 | read from disk per operation, uncached | 16 KB | 57 KB | 16 KB |
 
 On Linux (arm64, 4 KiB pages): 9.7 KB per operation on trunk, 17.3 KB with the patch, and 21.8 KB for `NoopCompressor` on trunk; CPU
-per read uncached 79.5, 88.8 and 87.8 µs. Writes and compaction: no measurable difference. Off-heap memory: 4 bytes per chunk, 244 MB per TB with 16 KiB chunks.
+per read uncached 79.4, 86.0 and 88.4 µs. Writes and compaction: no measurable difference. Off-heap memory: 4 bytes per chunk, 244 MB per TB with 16 KiB chunks.
 
 ### Behaviour to discuss
 
