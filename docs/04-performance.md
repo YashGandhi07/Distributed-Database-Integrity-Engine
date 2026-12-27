@@ -54,28 +54,29 @@ the same machine; five rounds, new node each; median, with minimum and maximum i
 
 | Table | Build | Read per operation, KB | CPU per read, µs | Reads per second | p50 / p95 / p99, ms |
 |---|---|---|---|---|---|
-| uncompressed, **unprotected** | original | 9.7 | 79.5 (77.0–90.7) | 39,980 (36,090–40,810) | 0.3 / 0.7 / 1.0 |
-| uncompressed | patched | 17.3, **1.8 times** | 88.8 (81.8–101.2), +12% | 38,980 (33,130–42,290) | 0.4 / 0.7 / 1.3 |
-| `NoopCompressor` | original | 21.8 | 87.8 (83.4–100.9) | 38,670 (35,850–40,660) | 0.4 / 0.7 / 1.2 |
-| `LZ4Compressor`, the default | original | 21.7 | 94.4 (89.8–102.1) | 34,540 (33,730–38,010) | 0.4 / 0.8 / 1.5 |
+| uncompressed, **unprotected** | original | 9.7 | 79.4 (78.2–91.2) | 39,210 (34,530–39,920) | 0.4 / 0.7 / 1.1 |
+| uncompressed | patched | 17.3, **1.8 times** | 86.0 (83.7–93.3), +8% | 38,370 (36,690–39,640) | 0.4 / 0.7 / 1.2 |
+| `NoopCompressor` | original | 21.8 | 88.4 (81.2–92.6) | 38,360 (36,140–42,330) | 0.4 / 0.7 / 1.3 |
+| `LZ4Compressor`, the default | original | 21.6 | 86.0 (82.3–88.9) | 37,720 (37,300–41,910) | 0.4 / 0.7 / 1.2 |
 
 **Data in the page cache**
 
-| Table | Build | CPU per read, µs | Reads per second |
-|---|---|---|---|
-| uncompressed, **unprotected** | original | 48.3 (45.1–53.6) | 65,350 (58,050–68,180) |
-| uncompressed | patched | 52.2 (46.0–54.5), +8% | 61,510 (59,980–68,120) |
-| `NoopCompressor` | original | 54.3 (48.0–57.3) | 60,300 (58,320–68,310) |
-| `LZ4Compressor` | original | 55.8 (48.5–64.9) | 57,560 (51,560–65,180) |
+| Table | Build | CPU per read, µs | Reads per second | p50 / p95 / p99, ms |
+|---|---|---|---|---|
+| uncompressed, **unprotected** | original | 44.1 (42.4–51.2) | 69,670 (60,170–71,830) | 0.2 / 0.4 / 0.6 |
+| uncompressed | patched | 46.3 (45.3–50.2), +5% | 66,600 (62,690–71,400) | 0.2 / 0.4 / 0.6 |
+| `NoopCompressor` | original | 48.4 (47.7–50.7) | 65,630 (64,890–67,580) | 0.2 / 0.4 / 0.6 |
+| `LZ4Compressor` | original | 47.8 (46.9–50.6) | 66,690 (65,130–68,060) | 0.2 / 0.4 / 0.6 |
 
-Writes, compaction time, memory and bytes written were the same for all, within the ranges. The random values used here do not
-compress, so LZ4 has no advantage in space.
+Memory of the process was 2.65 to 2.66 GB for all, writes 61,000 to 66,000 per second, a major compaction 3.7 to 3.8 seconds, all without a
+difference beyond the ranges. The patched build was measured with compressed tables, too: no difference, as expected, since the patch doesn't
+touch them. The random values used here do not compress, so LZ4 has no advantage in space.
 
 What this says:
 
-- Only the bytes read per operation differ clearly; all ranges of CPU and throughput on Linux overlap. Containers add noise, and CPU
-  time was read from `ps`, which on Linux counts whole seconds: up to 3% error of its own. (The tool now reads `/proc`; these runs
-  were made before.)
+- Only the bytes read per operation differ clearly; the ranges of CPU and throughput overlap between all rows. Containers add noise.
+- This is the second Linux run, with CPU time read exactly. The first counted whole seconds and gave +12% from disk and +8% cached; bytes read
+  were the same. Its records are kept as `bench-linux-*.json`.
 - **The patch makes an uncompressed table about as expensive as `NoopCompressor`**, with a fifth fewer bytes read. It is not a
   faster way to get verified reads worth switching for.
 - So whoever creates a new table does not need the patch: compression, which is the default, already protects it. The patch is for
@@ -108,7 +109,7 @@ integritycore bench $B --rounds 5 --rows 600000 --warmup 15 --seconds 20
 integritycore bench $B --rounds 5 --rows 600000 --warmup 10 --seconds 20 --evict-ms 25
 ```
 
-Linux: `linux/run.sh sh runs/bench.sh` (first copy `linux/bench.sh` there), measured for 15 s after a warm-up of 10 s; data in `evidence/linux/bench-linux-*.json`.
+Linux: `linux/run.sh sh runs/bench.sh` (first copy `linux/bench.sh` there), measured for 15 s after a warm-up of 10 s; data in `evidence/linux/bench2-linux-*.json`, 60 measurements.
 
 A first run with compressed tables as a control was stopped after seven measurements to add the 16 KiB build
 (`bench-pilot.json`). It showed the same difference for uncompressed tables and none for LZ4.

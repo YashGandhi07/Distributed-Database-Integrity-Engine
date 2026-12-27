@@ -1,10 +1,14 @@
 # Final engineering audit
 
-26 December 2026. Written by the project about itself; nobody outside has reviewed it. Status words:
+27 December 2026. Written by the project about itself; nobody outside has reviewed it. Status words:
 
 - **Verified:** ran, with the evidence named
-- **Partial:** works, but not everything was tried
-- **Not done:** with the reason
+- **Partially verified:** works, but not everything was tried
+- **Failed:** nothing has this status today. What failed on the way is in the [handoff](PROJECT_HANDOFF.md)
+- **Not implemented:** with the reason
+- **Awaiting user approval**
+
+For somebody who checks this from outside: [review guide](REVIEW.md).
 
 Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` (four commits, contained in `contribution/CASSANDRA-12682.patch`).
 
@@ -22,11 +26,13 @@ Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` (four commits, contain
 | Streaming and full repair | | **Verified** | `streaming`: 10 wrong on trunk, 0 patched; repair reports an error |
 | Crash recovery, restarts | | **Verified** | `chaos`: Linux 0 wrong of 212,643; macOS 0 of 2,984,616 in ten minutes |
 | x86 | `ci.yml`, job `cluster` | **Verified** for two experiments | GitHub's x86-64 machine builds Cassandra with the patch; `propagation` and `compaction` pass: [run](https://github.com/YashGandhi07/IntegrityCore/actions/runs/52057445833) |
-| Existing tests of Cassandra | `linux/regression.sh` | **Partial** | 397 classes around storage, 3,843 tests, pass; 23 skipped by Cassandra. The complete suites need CI capacity |
+| Existing tests of Cassandra | `linux/regression.sh` | **Partially verified** | 397 classes around storage, 3,843 tests, pass; 23 skipped by Cassandra. The complete suites need CI capacity |
 | Fault injection toolkit | `integritycore/` | **Verified** | 34 tests in CI; every run repeatable by seed |
-| Benchmarks | `docs/04-performance.md` | **Partial** | one computer, macOS and Linux in Docker; no real servers |
-| PersonalCloud connector | `integritycore/cloud.py` | **Verified** | `tests/test_cloud.py` in CI; runs against the live server |
-| Submission to Apache | `contribution/` | **Not done** | prepared; waits for the author's approval |
+| Benchmarks | `docs/04-performance.md` | **Partially verified** | one computer, macOS and Linux in Docker; no real servers. 60 measurements on Linux with exact CPU times: original, patched, `NoopCompressor`, LZ4 |
+| PersonalCloud connector | `integritycore/cloud.py` | **Verified** | `tests/test_cloud.py` in CI; 27 December against the live server: 42 correct, 0 wrong, 3 not yet in a backup |
+| Reads that repair damage by themselves | | **Not implemented** | a damaged read fails; the operator scrubs and repairs |
+| Security | whole history, dependencies | **Partially verified** | gitleaks: nothing in 24 commits; pip-audit: no known hole in `cassandra-driver`. Clusters listen on 127.0.0.1 only. No outside review |
+| Submission to Apache | `contribution/` | **Awaiting user approval** | prepared. Nobody at Apache has seen or accepted it |
 
 ## Commands
 
@@ -46,7 +52,7 @@ The patch was applied with `git am` to a clean checkout of `c2432d3e5ce6`; the r
 |---|---|
 | Patch, source | 13 files, 432 lines added, 18 removed |
 | Patch, tests | 8 files, 871 lines added, 3 removed |
-| Toolkit with tests and scripts | 1,875 lines |
+| Toolkit with tests and scripts | 1,927 lines |
 | Repeated code (jscpd) | 0% |
 | Complexity (radon) | average 2.8; the highest is `cloud.verify`, 15. The former command line `main` (34), `verdict` (24) and the report were split; all 70 stored records give the same text and checks as before |
 | Coverage of the unit tests | 53%. Faults, file checks, reports and the connector 91 to 97%; clusters, experiments and benchmarks 15 to 43%, because they need real Cassandra processes and are exercised by the recorded runs instead |
@@ -74,6 +80,10 @@ in whole seconds. It was corrected, and the [performance document](04-performanc
 4. Damage in memory before the checksum is written can't be found.
 5. Cost: small reads from disk on Linux read 1.8 times as much.
 6. Not tested: performance on x86, real disks, terabytes, days of load, clusters over several machines.
+
+## Cost
+
+$0: one Mac, and GitHub within its free minutes.
 
 ## Actions for the author
 

@@ -1,7 +1,7 @@
 # Project handoff
 
-State: 2026-12-26. For whoever continues, including the author in six months. The repository is private on GitHub. Nothing has been
-submitted to Apache. What was verified, and how: [the audit](FINAL_ENGINEERING_AUDIT.md).
+State: 2026-12-27. For whoever continues, including the author in six months. The repository is private on GitHub. Nothing has been
+submitted to Apache. What was verified, and how: [the audit](FINAL_ENGINEERING_AUDIT.md). For an outside reviewer: [REVIEW.md](REVIEW.md).
 
 ## What exists
 
