@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import inspect
 import json
+import os
 import random
 import shutil
 import sys
@@ -12,7 +13,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import report, sstable
+from . import cloud, report, sstable
 
 try:
     from . import bench, experiments
@@ -93,6 +94,14 @@ def main(argv: list[str] | None = None) -> int:
     summary = commands.add_parser("report", help="summarise recorded runs as Markdown")
     summary.add_argument("records", type=Path, nargs="+")
 
+    remote = commands.add_parser("cloud", help="verify a PersonalCloud server from outside; token in INTEGRITYCORE_CLOUD_TOKEN")
+    remote.add_argument("url")
+    remote.add_argument("--ledger", type=Path, default=Path.home() / ".integritycore" / "cloud-ledger.json", help="this program's own record of what it wrote")
+    remote.add_argument("--wait", type=float, default=60, help="seconds to wait until a backup made after this start has been restored")
+    remote.add_argument("--backup-hours", type=float, default=0, help="data younger than this may be missing from restored backups, for scheduled checks")
+    remote.add_argument("--out", type=Path, default=Path("runs"))
+    remote.add_argument("--publish", type=Path, nargs="*", metavar="RECORD", help="also send the result, and any recorded runs, to the server's portal")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "run":
@@ -122,6 +131,16 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"CORRUPT {r.data_file}: chunks at {r.bad_chunks[:10]}, digest ok: {r.digest_ok}, error: {r.error}")
             print(f"{len(files)} SSTables, {len(bad)} corrupt")
             return 1 if bad else 0
+        if args.command == "cloud":
+            server, started = cloud.Cloud(args.url, os.environ.get("INTEGRITYCORE_CLOUD_TOKEN", "")), time.monotonic()
+            result = cloud.verify(server, args.ledger, wait=args.wait, backup_hours=args.backup_hours)
+            checks = cloud.verdict(result)
+            run = report.record("cloud", {}, Path("."), "personal-cloud", result, checks, time.monotonic() - started)
+            print(f"{report.markdown([run])}\nsaved {report.save(run, args.out)}")
+            if args.publish is not None:
+                sent = [cloud.publish(server, r) for r in [run, *(json.loads(p.read_text()) for p in args.publish)] if "checks" in r]
+                print(f"published {sum(sent)} new of {len(sent)} records")
+            return 0 if all(checks.values()) else 1
         if args.command == "report":
             records = [json.loads(p.read_text()) for p in args.records]
             print(report.markdown([r for r in records if "experiment" in r]))
