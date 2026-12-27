@@ -55,7 +55,7 @@ class NodeExited(RuntimeError):
 
 
 class Node:
-    def __init__(self, cluster: "Cluster", index: int):
+    def __init__(self, cluster: Cluster, index: int):
         self.cluster, self.index = cluster, index
         self.root = cluster.root / f"node{index}"
         self.storage_port, self.native_port, self.jmx_port = (p + cluster.port_offset + index

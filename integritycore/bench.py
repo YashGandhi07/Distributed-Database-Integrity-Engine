@@ -204,7 +204,7 @@ def main(args: argparse.Namespace) -> int:
     builds = [(label, Path(source).resolve()) for label, _, source in (b.partition("=") for b in args.build)]
     parameters = {k: v for k, v in vars(args).items() if k not in ("command", "build", "out")}
     rounds = []
-    record = {"format": 1, "parameters": parameters, "builds": {l: report.environment(s) for l, s in builds}, "rounds": rounds}
+    record = {"format": 1, "parameters": parameters, "builds": {label: report.environment(source) for label, source in builds}, "rounds": rounds}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     for number in range(args.rounds):
         for compression in args.compression:
