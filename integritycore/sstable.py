@@ -81,7 +81,7 @@ def _bad_compressed(data_file: Path) -> list[int]:
     size = data_file.stat().st_size
     bad = []
     with data_file.open("rb") as f:
-        for start, end in zip(offsets, offsets[1:] + [size]):
+        for start, end in zip(offsets, offsets[1:] + [size], strict=True):
             f.seek(start)
             chunk = f.read(end - start)
             if len(chunk) != end - start or len(chunk) < 4 or zlib.crc32(chunk[:-4]) != int.from_bytes(chunk[-4:], "big"):

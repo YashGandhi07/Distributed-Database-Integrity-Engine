@@ -6,7 +6,7 @@ import json
 import platform
 import statistics
 import subprocess
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 
@@ -25,7 +25,7 @@ def environment(source: Path) -> dict:
 
 
 def record(name: str, params: dict, source: Path, label: str, result: dict, checks: dict, seconds: float) -> dict:
-    return {"format": 1, "experiment": name, "label": label, "parameters": params, "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    return {"format": 1, "experiment": name, "label": label, "parameters": params, "time": datetime.now(UTC).isoformat(timespec="seconds"),
             "seconds": round(seconds, 1), "environment": environment(source), "checks": checks, "result": result}
 
 
@@ -120,6 +120,6 @@ def benchmark(rounds: list[dict]) -> str:
 
 def _compared(samples: list[list[float]]) -> str:
     medians = [statistics.median(v) for v in samples]
-    cells = [f"{m:.4g} ({min(v):.4g}–{max(v):.4g})" for m, v in zip(medians, samples)]
+    cells = [f"{m:.4g} ({min(v):.4g}–{max(v):.4g})" for m, v in zip(medians, samples, strict=True)]
     ratios = ", ".join(f"{m / medians[0]:.2f}" if medians[0] else "–" for m in medians[1:])
     return " | ".join([*cells, ratios])

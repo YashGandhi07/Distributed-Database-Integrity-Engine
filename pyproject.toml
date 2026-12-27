@@ -24,3 +24,10 @@ packages = ["integritycore"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+line-length = 165
+extend-exclude = ["upstream", ".tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "UP"]

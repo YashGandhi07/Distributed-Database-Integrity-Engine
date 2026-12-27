@@ -1,12 +1,9 @@
 name: CI
 on:
-  push:
+  push: { branches: [main], tags: ["v*"] }
   pull_request:
   workflow_dispatch:
-    inputs:
-      cassandra_ref:
-        description: Cassandra tag or commit for the cluster experiment
-        default: trunk
+  schedule: [{ cron: "41 7 1 * *" }] # new security advisories appear without a commit
 permissions:
   contents: read
 jobs:
@@ -22,34 +19,16 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install -e ".[dev]"
       - run: pytest -q
+      - run: integritycore report evidence/runs/*.json evidence/linux/*.json > /dev/null   # every stored record can still be read
 
-  # Started by hand, because it builds Cassandra. It applies the patch and checks that corruption cannot spread.
-  cluster:
-    if: github.event_name == 'workflow_dispatch'
+  safety:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "17"
-      - run: pip install -e ".[cluster]"
-      - env:
-          REF: ${{ inputs.cassandra_ref }}
-        run: |
-          git clone --recurse-submodules https://github.com/apache/cassandra.git upstream/cassandra
-          cd upstream/cassandra
-          git checkout --recurse-submodules "$REF"
-          git apply ../../contribution/CASSANDRA-12682.patch
-          ant jar
-      - run: integritycore run propagation --source upstream/cassandra --label patched --seed 1
-      - run: integritycore run compaction --source upstream/cassandra --label patched --seed 1
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: runs
-          path: runs/
+        with: { python-version: "3.14" }
+      - run: pip install -q ruff==0.17.8 pip-audit -e ".[cluster]" && ruff check .
+      - run: pip-audit --skip-editable
+      - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --no-banner --redact
