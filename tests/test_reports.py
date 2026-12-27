@@ -88,3 +88,10 @@ def test_usage_measures_this_process():
         pass
     after = bench.usage(os.getpid())
     assert 0.2 <= after["cpu_s"] - before["cpu_s"] < 2 and after["rss_mb"] > 5
+
+
+def test_the_benchmark_waits_until_replaced_files_are_gone():
+    seen = iter([["old", "new"], ["new"]])
+    assert bench._only(lambda: next(seen)) == "new"
+    with pytest.raises(RuntimeError, match="found 2"):
+        bench._only(lambda: ["a", "b"], seconds=0)
