@@ -1,0 +1,9 @@
+.tools/
+upstream/
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+/runs/
+evidence/*.log
+*.egg-info/

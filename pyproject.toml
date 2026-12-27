@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "integritycore"
+version = "0.1.0"
+description = "Fault injection and integrity verification for Apache Cassandra clusters"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = ["cassandra-driver>=3.29"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "hypothesis>=6"]
+
+[project.scripts]
+integritycore = "integritycore.cli:main"
+
+[tool.setuptools]
+packages = ["integritycore"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
