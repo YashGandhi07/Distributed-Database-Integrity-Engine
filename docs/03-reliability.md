@@ -130,4 +130,4 @@ deletions, and repair copied them to the healthy replicas.
 | Repeated corruption and recovery | done, up to 5 cycles |
 | Large data sets | see [performance](04-performance.md); no terabyte-scale test |
 | Long-running stress | **short**: 10 minutes. No soak over days |
-| Other platforms | Linux on arm64 in Docker. Not tested: x86, real servers, network storage |
+| Other platforms | Linux on arm64 in Docker; `propagation` and `compaction` on x86-64 at GitHub. Not tested: real servers, network storage |
