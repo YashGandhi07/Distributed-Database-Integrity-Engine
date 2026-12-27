@@ -9,10 +9,11 @@ description = "Fault injection and integrity verification for Apache Cassandra c
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
-dependencies = ["cassandra-driver>=3.29"]
+dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "hypothesis>=6"]
+cluster = ["cassandra-driver>=3.29"]
+dev = ["integritycore[cluster]", "pytest>=8", "hypothesis>=6"]
 
 [project.scripts]
 integritycore = "integritycore.cli:main"

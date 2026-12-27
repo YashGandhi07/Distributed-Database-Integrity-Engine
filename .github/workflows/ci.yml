@@ -37,7 +37,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - run: pip install -e .
+      - run: pip install -e ".[cluster]"
       - env:
           REF: ${{ inputs.cassandra_ref }}
         run: |

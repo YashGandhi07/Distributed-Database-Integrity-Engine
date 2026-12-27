@@ -1,0 +1,23 @@
+# Once a day: does a PersonalCloud server still return what this program gave it, from the database, from file storage and from a
+# restored backup? Off until the repository variable CLOUD_URL and the secret INTEGRITYCORE_CLOUD_TOKEN are set.
+name: PersonalCloud check
+on:
+  schedule: [{ cron: "37 9 * * *" }]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: cloud, cancel-in-progress: false }
+jobs:
+  verify:
+    if: vars.CLOUD_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.14" }
+      - run: pip install --quiet .
+      # This program's own copy of what it wrote. If GitHub drops it, the next run starts a new one.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: ledger, key: "cloud-ledger-${{ github.run_id }}", restore-keys: cloud-ledger- }
+      - run: integritycore cloud "$URL" --ledger ledger/cloud.json --wait 0 --backup-hours 30 --publish
+        env: { URL: "${{ vars.CLOUD_URL }}", INTEGRITYCORE_CLOUD_TOKEN: "${{ secrets.INTEGRITYCORE_CLOUD_TOKEN }}" }
