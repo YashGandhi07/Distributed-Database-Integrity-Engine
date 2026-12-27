@@ -80,6 +80,69 @@ def _add_cluster_commands(commands) -> None:
     bench.add_arguments(commands.add_parser("bench", help="compare read and write performance of builds"))
 
 
+# Each command returns whether all checks hold.
+
+def _run(args) -> bool:
+    seed = args.seed if args.seed is not None else random.SystemRandom().randrange(2**31)
+    params = {"seed": seed} | {k: getattr(args, k) for k in _parameters(experiments.EXPERIMENTS[args.experiment])}
+    run = run_experiment(args.experiment, args.source, args.label, params, args.out, args.port_offset, args.keep)
+    return all(run["checks"].values())
+
+
+def _replay(args) -> bool:
+    old = json.loads(args.record.read_text())
+    new = run_experiment(old["experiment"], args.source, args.label, old["parameters"], args.out, args.port_offset)
+    print("same checks as recorded" if new["checks"] == old["checks"] else "checks differ from the record")
+    return all(new["checks"].values())
+
+
+def _compatibility(args) -> bool:
+    root, started = Path(tempfile.mkdtemp(prefix="integritycore-")), time.monotonic()
+    result = experiments.compatibility(args.old, args.old_java, args.source, root, args.seed)
+    checks = experiments.verdict("compatibility", result)
+    run = report.record("compatibility", {"seed": args.seed, "old": args.old.name}, args.source, args.label, result,
+                        checks, time.monotonic() - started)
+    print(report.markdown([run]) + f"\nsaved {report.save(run, args.out)}")
+    shutil.rmtree(root)
+    return all(checks.values())
+
+
+def _verify(args) -> bool:
+    files = [f for p in args.paths for f in (sorted(p.rglob("*-Data.db")) if p.is_dir() else [p])]
+    bad = [r for r in map(sstable.verify, files) if not r.ok]
+    for r in bad:
+        print(f"CORRUPT {r.data_file}: chunks at {r.bad_chunks[:10]}, digest ok: {r.digest_ok}, error: {r.error}")
+    print(f"{len(files)} SSTables, {len(bad)} corrupt")
+    return not bad
+
+
+def _cloud(args) -> bool:
+    server, started = cloud.Cloud(args.url, os.environ.get("INTEGRITYCORE_CLOUD_TOKEN", "")), time.monotonic()
+    result = cloud.verify(server, args.ledger, wait=args.wait, backup_hours=args.backup_hours)
+    checks = cloud.verdict(result)
+    run = report.record("cloud", {}, Path("."), "personal-cloud", result, checks, time.monotonic() - started)
+    print(f"{report.markdown([run])}\nsaved {report.save(run, args.out)}")
+    if args.publish is not None:
+        sent = [cloud.publish(server, r) for r in [run, *(json.loads(p.read_text()) for p in args.publish)] if "checks" in r]
+        print(f"published {sum(sent)} new of {len(sent)} records")
+    return all(checks.values())
+
+
+def _report(args) -> bool:
+    records = [json.loads(p.read_text()) for p in args.records]
+    print(report.markdown([r for r in records if "experiment" in r]))
+    for r in (r for r in records if "rounds" in r):  # benchmarks
+        print(f"{r['parameters']}\n\n{report.benchmark(r['rounds'])}")
+    return True
+
+
+def _bench(args) -> bool:
+    return bench.main(args) == 0
+
+
+COMMANDS = {"run": _run, "replay": _replay, "compatibility": _compatibility, "verify": _verify, "cloud": _cloud, "report": _report, "bench": _bench}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="integritycore", description=__doc__,
                                      epilog=None if experiments else "Install integritycore[cluster] for run, replay, compatibility and bench.")
@@ -104,50 +167,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     try:
-        if args.command == "run":
-            function = experiments.EXPERIMENTS[args.experiment]
-            seed = args.seed if args.seed is not None else random.SystemRandom().randrange(2**31)
-            params = {"seed": seed} | {k: getattr(args, k) for k in _parameters(function)}
-            result = run_experiment(args.experiment, args.source, args.label, params, args.out, args.port_offset, args.keep)
-            return 0 if all(result["checks"].values()) else 1
-        if args.command == "replay":
-            old = json.loads(args.record.read_text())
-            new = run_experiment(old["experiment"], args.source, args.label, old["parameters"], args.out, args.port_offset)
-            print("same checks as recorded" if new["checks"] == old["checks"] else "checks differ from the record")
-            return 0 if all(new["checks"].values()) else 1
-        if args.command == "compatibility":
-            root, started = Path(tempfile.mkdtemp(prefix="integritycore-")), time.monotonic()
-            result = experiments.compatibility(args.old, args.old_java, args.source, root, args.seed)
-            checks = experiments.verdict("compatibility", result)
-            run = report.record("compatibility", {"seed": args.seed, "old": args.old.name}, args.source, args.label, result,
-                                checks, time.monotonic() - started)
-            print(report.markdown([run]) + f"\nsaved {report.save(run, args.out)}")
-            shutil.rmtree(root)
-            return 0 if all(checks.values()) else 1
-        if args.command == "verify":
-            files = [f for p in args.paths for f in (sorted(p.rglob("*-Data.db")) if p.is_dir() else [p])]
-            bad = [r for r in map(sstable.verify, files) if not r.ok]
-            for r in bad:
-                print(f"CORRUPT {r.data_file}: chunks at {r.bad_chunks[:10]}, digest ok: {r.digest_ok}, error: {r.error}")
-            print(f"{len(files)} SSTables, {len(bad)} corrupt")
-            return 1 if bad else 0
-        if args.command == "cloud":
-            server, started = cloud.Cloud(args.url, os.environ.get("INTEGRITYCORE_CLOUD_TOKEN", "")), time.monotonic()
-            result = cloud.verify(server, args.ledger, wait=args.wait, backup_hours=args.backup_hours)
-            checks = cloud.verdict(result)
-            run = report.record("cloud", {}, Path("."), "personal-cloud", result, checks, time.monotonic() - started)
-            print(f"{report.markdown([run])}\nsaved {report.save(run, args.out)}")
-            if args.publish is not None:
-                sent = [cloud.publish(server, r) for r in [run, *(json.loads(p.read_text()) for p in args.publish)] if "checks" in r]
-                print(f"published {sum(sent)} new of {len(sent)} records")
-            return 0 if all(checks.values()) else 1
-        if args.command == "report":
-            records = [json.loads(p.read_text()) for p in args.records]
-            print(report.markdown([r for r in records if "experiment" in r]))
-            for r in (r for r in records if "rounds" in r):  # benchmarks
-                print(f"{r['parameters']}\n\n{report.benchmark(r['rounds'])}")
-            return 0
-        return bench.main(args)
+        return 0 if COMMANDS[args.command](args) else 1
     except (RuntimeError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
