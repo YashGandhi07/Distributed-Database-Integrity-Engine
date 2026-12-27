@@ -1,0 +1,1844 @@
+From ea8b3ce01df304692b9cdc9aa1d954e995b1ddb5 Mon Sep 17 00:00:00 2001
+From: Yash Gandhi <gandhiyash439@gmail.com>
+Date: Sat, 26 Dec 2026 09:03:12 -0500
+Subject: [PATCH 1/2] Verify checksums when reading uncompressed SSTables
+
+Uncompressed SSTables have a CRC32 of every 64 KiB chunk in CRC.db, but it was only used by verify and streaming. Reads
+returned corrupt data without an error, read repair could copy it to healthy replicas, and compaction wrote it to new
+SSTables with valid checksums.
+
+ - verify each chunk read from an uncompressed data file, with probability crc_check_chance as for compressed files
+ - write the CRC of a chunk before the chunk can be opened early, and rewind CRC.db in resetAndTruncate
+ - do not keep a released buffer in RandomAccessReader if reading the next one fails: closing the reader released it
+   again and freed a chunk that the chunk cache still handed out, for compressed files as well
+ - do not hide corruption of the first chunk behind a NullPointerException in AbstractSSTableIterator
+
+patch by <author>; reviewed by <reviewer> for CASSANDRA-12682
+
+Generated-by: Claude Opus 5.6
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ CHANGES.txt                                   |   1 +
+ NEWS.txt                                      |  14 +
+ .../pages/developing/cql/cql_singlefile.adoc  |   3 +-
+ .../pages/managing/operating/compression.adoc |  15 +-
+ .../partials/compress-subproperties.adoc      |   1 +
+ .../io/sstable/AbstractSSTableIterator.java   |   5 +-
+ .../SortedTableReaderLoadingBuilder.java      |  24 ++
+ .../io/sstable/format/SortedTableWriter.java  |  16 +-
+ .../big/BigSSTableReaderLoadingBuilder.java   |   5 +-
+ .../bti/BtiTableReaderLoadingBuilder.java     |   7 +-
+ .../io/util/ChecksummedChunkReader.java       | 116 ++++++
+ .../io/util/ChecksummedSequentialWriter.java  |  57 ++-
+ .../cassandra/io/util/ChunkChecksums.java     | 112 ++++++
+ .../apache/cassandra/io/util/FileHandle.java  |  45 ++-
+ .../cassandra/io/util/RandomAccessReader.java |   5 +
+ .../test/CorruptionPropagationTest.java       | 163 +++++++++
+ .../SSTableCursorReaderCopyCellValueTest.java |   2 +-
+ ...TableCursorReaderCorruptCellCountTest.java |   2 +-
+ .../cassandra/io/sstable/ScrubTest.java       |  14 +
+ .../io/sstable/SilentCorruptionTest.java      | 267 ++++++++++++++
+ .../io/util/ChecksummedChunkReaderTest.java   | 331 ++++++++++++++++++
+ .../tools/nodetool/ScrubToolTest.java         |   2 +
+ 22 files changed, 1185 insertions(+), 22 deletions(-)
+ create mode 100644 src/java/org/apache/cassandra/io/util/ChecksummedChunkReader.java
+ create mode 100644 src/java/org/apache/cassandra/io/util/ChunkChecksums.java
+ create mode 100644 test/distributed/org/apache/cassandra/distributed/test/CorruptionPropagationTest.java
+ create mode 100644 test/unit/org/apache/cassandra/io/sstable/SilentCorruptionTest.java
+ create mode 100644 test/unit/org/apache/cassandra/io/util/ChecksummedChunkReaderTest.java
+
+diff --git a/CHANGES.txt b/CHANGES.txt
+index 82625d9ecc..1f691314a6 100644
+--- a/CHANGES.txt
++++ b/CHANGES.txt
+@@ -1,4 +1,5 @@
+ 7.0
++ * Verify checksums when reading uncompressed SSTables (CASSANDRA-12682)
+  * Fix incorrect client warnings on GRANT ALL/ REVOKE ALL; Add stateful test for authorization (CASSANDRA-21837)
+  * Improve algorithmic complexity for finding intersecting SSTables for LCS compaction candidates (CASSANDRA-21605)
+  * Clarify off-heap OOM error message in JVMStabilityInspector (CASSANDRA-19831)
+diff --git a/NEWS.txt b/NEWS.txt
+index 453b00e6b1..9b0a3deca8 100644
+--- a/NEWS.txt
++++ b/NEWS.txt
+@@ -97,6 +97,20 @@ New features
+ 
+ Upgrading
+ ---------
++    - Reads and compactions of uncompressed tables now verify the checksums in the CRC.db component, with the
++      probability crc_check_chance (default 1.0), as those of compressed tables always did. (CASSANDRA-12682)
++      - Existing corruption which was returned silently before is now reported as CorruptSSTableException. To recover,
++        stop the node, run 'sstablescrub --skip-corrupted', start it and run 'nodetool repair --full'. Note that
++        'nodetool scrub' skips sstables in which a read has already found corruption. With the disk failure policy
++        'stop' a node may exit if it finds corruption while starting, as with compressed tables.
++      - Scrub drops all partitions of a corrupt chunk (64 KiB) instead of keeping those it is able to parse.
++      - Earlier versions could write a wrong CRC.db when scrub skipped a corrupt row of an uncompressed table. Such
++        sstables contain correct data but are now rejected. Before upgrading, find them with 'nodetool verify -e' and
++        rewrite them, or set crc_check_chance = 0 on the table, restart, rewrite them with
++        'nodetool upgradesstables -a' and set the option back.
++      - A read of less than 64 KiB has to read the whole chunk. Workloads of small random reads that do not fit in the
++        page cache should use compression, or crc_check_chance = 0. A change from 0 to another value takes effect for
++        sstables opened afterwards.
+     - native_transport_max_message_size_in_bytes, the 4.0 name of native_transport_max_message_size, is accepted as a
+       deprecated name and read in bytes. (CASSANDRA-21956)
+     - Do not set the UnifiedCompactionStrategy table option max_sstables_per_shard_factor until every node runs
+diff --git a/doc/modules/cassandra/pages/developing/cql/cql_singlefile.adoc b/doc/modules/cassandra/pages/developing/cql/cql_singlefile.adoc
+index 1d0bbbf257..d016e06cf9 100644
+--- a/doc/modules/cassandra/pages/developing/cql/cql_singlefile.adoc
++++ b/doc/modules/cassandra/pages/developing/cql/cql_singlefile.adoc
+@@ -595,8 +595,7 @@ should be checked during reads to detect bit rot and prevent the propagation of
+ to other replicas. The default value is 1 to apply a checksum every time a data chunk is read.
+ Set to 0 to disable checksum checking and to 0.5 for instance to check every other read.
+ 
+-Due to technical limitations we only currently apply this for compressed files.
+-If compression is not enabled on the table, no checksums will be verified.
++This applies to compressed and, since Cassandra 7.0, to uncompressed files. In uncompressed files a chunk is 64 KiB.
+ |===
+ 
+ [[compactionOptions]]
+diff --git a/doc/modules/cassandra/pages/managing/operating/compression.adoc b/doc/modules/cassandra/pages/managing/operating/compression.adoc
+index 3f9a4905b8..4ee394e13e 100644
+--- a/doc/modules/cassandra/pages/managing/operating/compression.adoc
++++ b/doc/modules/cassandra/pages/managing/operating/compression.adoc
+@@ -324,12 +324,14 @@ explained in the section further down below. If `train` subcommand do not overri
+ == Other options
+ 
+ * `crc_check_chance` (default: `1.0`): determines how likely Cassandra
+-is to verify the checksum on each compression chunk during reads to
++is to verify the checksum on each chunk during reads to
+ protect against data corruption. Unless you have profiles indicating
+ this is a performance problem it is highly encouraged not to turn this
+ off as it is Cassandra's only protection against bitrot. In earlier versions of Cassandra a
+ duplicate of this option existed in the compression configuration.
+ The latter was deprecated in Cassandra 3.0 and removed in Cassandra 5.0.
++Before Cassandra 7.0 the option had no effect on uncompressed tables, whose
++reads were never verified.
+ 
+ == Benefits and Uses
+ 
+@@ -360,12 +362,11 @@ compressor and then rely on normal compaction to re-compress the data
+ into the desired compression strategy.
+ See https://issues.apache.org/jira/browse/CASSANDRA-15379[CASSANDRA-15379] for more
+ details.
+-* The compression path checksums data to ensure correctness - while the
+-traditional Cassandra read path does not have a way to ensure
+-correctness of data on disk, compressed tables allow the user to set
+-`crc_check_chance` (a float from 0.0 to 1.0) to allow Cassandra to
+-probabilistically validate chunks on read to verify bits on disk are not
+-corrupt.
++* Checksums are verified for compressed and uncompressed tables. To do so,
++a read of an uncompressed table has to read whole chunks of 64 KiB, while
++compressed tables use chunks of `chunk_length_in_kb` (16 KiB by default).
++Small random reads of data which is not in the page cache can therefore
++be cheaper with compression, even with the `NoopCompressor`.
+ 
+ === Dictionary Compression Operational Considerations
+ 
+diff --git a/doc/modules/cassandra/partials/compress-subproperties.adoc b/doc/modules/cassandra/partials/compress-subproperties.adoc
+index 1a0d3a4753..dd33284d91 100644
+--- a/doc/modules/cassandra/partials/compress-subproperties.adoc
++++ b/doc/modules/cassandra/partials/compress-subproperties.adoc
+@@ -62,6 +62,7 @@ When compression is enabled, each compressed block includes a checksum of that b
+ This option defines the probability with which those checksums are checked during read.
+ By default they are always checked.
+ Set to 0 to disable checksum checking and to 0.5, for instance, to check them on every other read.
++Uncompressed tables have such checksums as well, which are checked since Cassandra 7.0.
+ +
+ *Default*: `1.0`.
+ *sstable_compression* ::
+diff --git a/src/java/org/apache/cassandra/io/sstable/AbstractSSTableIterator.java b/src/java/org/apache/cassandra/io/sstable/AbstractSSTableIterator.java
+index d78f8df54e..ce3d277587 100644
+--- a/src/java/org/apache/cassandra/io/sstable/AbstractSSTableIterator.java
++++ b/src/java/org/apache/cassandra/io/sstable/AbstractSSTableIterator.java
+@@ -173,8 +173,9 @@ public abstract class AbstractSSTableIterator<RIE extends AbstractRowIndexEntry>
+                     }
+                 }
+ 
+-                String filePath = file.getPath();
+-                if (shouldCloseFile)
++                // opening the file fails if the first chunk is corrupt
++                String filePath = file == null ? sstable.getFilename() : file.getPath();
++                if (file != null && shouldCloseFile)
+                 {
+                     try
+                     {
+diff --git a/src/java/org/apache/cassandra/io/sstable/format/SortedTableReaderLoadingBuilder.java b/src/java/org/apache/cassandra/io/sstable/format/SortedTableReaderLoadingBuilder.java
+index 0c645077dd..780926c547 100644
+--- a/src/java/org/apache/cassandra/io/sstable/format/SortedTableReaderLoadingBuilder.java
++++ b/src/java/org/apache/cassandra/io/sstable/format/SortedTableReaderLoadingBuilder.java
+@@ -18,13 +18,18 @@
+ 
+ package org.apache.cassandra.io.sstable.format;
+ 
++import javax.annotation.Nullable;
++
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ 
+ import org.apache.cassandra.io.sstable.SSTable;
++import org.apache.cassandra.io.sstable.format.SSTableFormat.Components;
+ import org.apache.cassandra.io.sstable.format.bti.BtiFormat;
+ import org.apache.cassandra.io.sstable.metadata.StatsMetadata;
+ import org.apache.cassandra.io.sstable.metadata.ValidationMetadata;
++import org.apache.cassandra.io.util.ChunkChecksums;
++import org.apache.cassandra.io.util.File;
+ import org.apache.cassandra.io.util.FileHandle;
+ import org.apache.cassandra.utils.FBUtilities;
+ import org.apache.cassandra.utils.IFilter;
+@@ -48,6 +53,25 @@ extends SSTableReaderLoadingBuilder<R, B>
+                                                     validationMetadata);
+     }
+ 
++    /**
++     * @return the checksums to verify an uncompressed data file with, or null if it is compressed, if verification is
++     * disabled for the table or if there are none. The caller must close them.
++     */
++    @Nullable
++    protected ChunkChecksums maybeLoadChecksums()
++    {
++        if (components.contains(Components.COMPRESSION_INFO) || tableMetadataRef.getLocal().params.crcCheckChance <= 0)
++            return null;
++
++        File crcFile = descriptor.fileFor(Components.CRC);
++        if (!crcFile.exists())
++        {
++            logger.warn("{} has no {} component, corruption of its data cannot be detected on read", descriptor, Components.CRC.name);
++            return null;
++        }
++        return ChunkChecksums.load(crcFile);
++    }
++
+     protected FileHandle.Builder dataFileBuilder(StatsMetadata statsMetadata)
+     {
+         assert this.dataFileBuilder == null || this.dataFileBuilder.file.equals(descriptor.fileFor(BtiFormat.Components.DATA));
+diff --git a/src/java/org/apache/cassandra/io/sstable/format/SortedTableWriter.java b/src/java/org/apache/cassandra/io/sstable/format/SortedTableWriter.java
+index c2fbc8822c..3ad4065801 100644
+--- a/src/java/org/apache/cassandra/io/sstable/format/SortedTableWriter.java
++++ b/src/java/org/apache/cassandra/io/sstable/format/SortedTableWriter.java
+@@ -26,6 +26,8 @@ import java.util.function.Consumer;
+ import java.util.function.DoubleSupplier;
+ import java.util.function.Supplier;
+ 
++import javax.annotation.Nullable;
++
+ import com.google.common.collect.ImmutableList;
+ import com.google.common.collect.ImmutableSet;
+ 
+@@ -60,6 +62,8 @@ import org.apache.cassandra.io.sstable.SSTable;
+ import org.apache.cassandra.io.sstable.SSTableFlushObserver;
+ import org.apache.cassandra.io.sstable.format.SSTableFormat.Components;
+ import org.apache.cassandra.io.sstable.metadata.StatsMetadata;
++import org.apache.cassandra.io.util.ChecksummedSequentialWriter;
++import org.apache.cassandra.io.util.ChunkChecksums;
+ import org.apache.cassandra.io.util.DataPosition;
+ import org.apache.cassandra.io.util.FileHandle;
+ import org.apache.cassandra.io.util.SequentialWriter;
+@@ -400,6 +404,14 @@ public abstract class SortedTableWriter<P extends SortedTablePartitionWriter, I
+         return dataWriter.getEstimatedOnDiskBytesWritten();
+     }
+ 
++    @Nullable
++    private ChunkChecksums maybeOpenChecksums()
++    {
++        return dataWriter instanceof ChecksummedSequentialWriter && crcCheckChanceSupplier.getAsDouble() > 0
++               ? ((ChecksummedSequentialWriter) dataWriter).openChecksums()
++               : null;
++    }
++
+     protected FileHandle openDataFile(long lengthOverride, StatsMetadata statsMetadata)
+     {
+         int dataBufferSize = ioOptions.diskOptimizationStrategy.bufferSize(statsMetadata.estimatedPartitionSize.percentile(ioOptions.diskOptimizationEstimatePercentile));
+@@ -407,12 +419,14 @@ public abstract class SortedTableWriter<P extends SortedTablePartitionWriter, I
+         FileHandle dataFile = null;
+         try
+         {
+-            try (CompressionMetadata compressionMetadata = compression ? ((CompressedSequentialWriter) dataWriter).open(lengthOverride) : null)
++            try (CompressionMetadata compressionMetadata = compression ? ((CompressedSequentialWriter) dataWriter).open(lengthOverride) : null;
++                 ChunkChecksums checksums = maybeOpenChecksums())
+             {
+                 dataFile = dataFileBuilder.withDiskAccessMode(ioOptions.defaultDiskAccessMode)
+                                           .withMmappedRegionsCache(mmappedRegionsCache)
+                                           .withChunkCache(chunkCache)
+                                           .withCompressionMetadata(compressionMetadata)
++                                          .withChecksums(checksums)
+                                           .bufferSize(dataBufferSize)
+                                           .withCrcCheckChance(crcCheckChanceSupplier)
+                                           .withLengthOverride(lengthOverride)
+diff --git a/src/java/org/apache/cassandra/io/sstable/format/big/BigSSTableReaderLoadingBuilder.java b/src/java/org/apache/cassandra/io/sstable/format/big/BigSSTableReaderLoadingBuilder.java
+index 24b53ae94e..d76825eea9 100644
+--- a/src/java/org/apache/cassandra/io/sstable/format/big/BigSSTableReaderLoadingBuilder.java
++++ b/src/java/org/apache/cassandra/io/sstable/format/big/BigSSTableReaderLoadingBuilder.java
+@@ -42,6 +42,7 @@ import org.apache.cassandra.io.sstable.indexsummary.IndexSummaryBuilder;
+ import org.apache.cassandra.io.sstable.keycache.KeyCache;
+ import org.apache.cassandra.io.sstable.metadata.MetadataType;
+ import org.apache.cassandra.io.sstable.metadata.ValidationMetadata;
++import org.apache.cassandra.io.util.ChunkChecksums;
+ import org.apache.cassandra.io.util.DiskOptimizationStrategy;
+ import org.apache.cassandra.io.util.FileHandle;
+ import org.apache.cassandra.io.util.RandomAccessReader;
+@@ -140,10 +141,12 @@ public class BigSSTableReaderLoadingBuilder extends SortedTableReaderLoadingBuil
+             }
+ 
+             CompressionDictionaryManager compressionDictionaryManager = owner == null ? null : owner.compressionDictionaryManager();
+-            try (CompressionMetadata compressionMetadata = CompressionInfoComponent.maybeLoad(descriptor, components, compressionDictionaryManager))
++            try (CompressionMetadata compressionMetadata = CompressionInfoComponent.maybeLoad(descriptor, components, compressionDictionaryManager);
++                 ChunkChecksums checksums = maybeLoadChecksums())
+             {
+                 builder.setDataFile(dataFileBuilder(builder.getStatsMetadata())
+                                     .withCompressionMetadata(compressionMetadata)
++                                    .withChecksums(checksums)
+                                     .withCrcCheckChance(() -> tableMetadataRef.getLocal().params.crcCheckChance)
+                                     .complete());
+             }
+diff --git a/src/java/org/apache/cassandra/io/sstable/format/bti/BtiTableReaderLoadingBuilder.java b/src/java/org/apache/cassandra/io/sstable/format/bti/BtiTableReaderLoadingBuilder.java
+index 6a2c488289..8b05ba287d 100644
+--- a/src/java/org/apache/cassandra/io/sstable/format/bti/BtiTableReaderLoadingBuilder.java
++++ b/src/java/org/apache/cassandra/io/sstable/format/bti/BtiTableReaderLoadingBuilder.java
+@@ -38,6 +38,7 @@ import org.apache.cassandra.io.sstable.format.bti.BtiFormat.Components;
+ import org.apache.cassandra.io.sstable.metadata.MetadataType;
+ import org.apache.cassandra.io.sstable.metadata.StatsMetadata;
+ import org.apache.cassandra.io.sstable.metadata.ValidationMetadata;
++import org.apache.cassandra.io.util.ChunkChecksums;
+ import org.apache.cassandra.io.util.FileHandle;
+ import org.apache.cassandra.metrics.TableMetrics;
+ import org.apache.cassandra.schema.Schema;
+@@ -81,7 +82,9 @@ public class BtiTableReaderLoadingBuilder extends SortedTableReaderLoadingBuilde
+ 
+         try (PartitionIndex index = PartitionIndex.load(partitionIndexFileBuilder(), tableMetadataRef.getLocal().partitioner, false);
+              CompressionMetadata compressionMetadata = CompressionInfoComponent.maybeLoad(descriptor, components, compressionDictionaryManager);
++             ChunkChecksums checksums = maybeLoadChecksums();
+              FileHandle dFile = dataFileBuilder(statsMetadata).withCompressionMetadata(compressionMetadata)
++                                                              .withChecksums(checksums)
+                                                               .withCrcCheckChance(() -> tableMetadataRef.getLocal().params.crcCheckChance)
+                                                               .complete();
+              FileHandle riFile = rowIndexFileBuilder().complete())
+@@ -142,10 +145,12 @@ public class BtiTableReaderLoadingBuilder extends SortedTableReaderLoadingBuilde
+                 }
+             }
+ 
+-            try (CompressionMetadata compressionMetadata = CompressionInfoComponent.maybeLoad(descriptor, components, owner == null ? null : owner.compressionDictionaryManager()))
++            try (CompressionMetadata compressionMetadata = CompressionInfoComponent.maybeLoad(descriptor, components, owner == null ? null : owner.compressionDictionaryManager());
++                 ChunkChecksums checksums = maybeLoadChecksums())
+             {
+                 builder.setDataFile(dataFileBuilder(builder.getStatsMetadata())
+                                     .withCompressionMetadata(compressionMetadata)
++                                    .withChecksums(checksums)
+                                     .withCrcCheckChance(() -> tableMetadataRef.getLocal().params.crcCheckChance)
+                                     .complete());
+             }
+diff --git a/src/java/org/apache/cassandra/io/util/ChecksummedChunkReader.java b/src/java/org/apache/cassandra/io/util/ChecksummedChunkReader.java
+new file mode 100644
+index 0000000000..fdc52fe7d6
+--- /dev/null
++++ b/src/java/org/apache/cassandra/io/util/ChecksummedChunkReader.java
+@@ -0,0 +1,116 @@
++/*
++ * Licensed to the Apache Software Foundation (ASF) under one
++ * or more contributor license agreements.  See the NOTICE file
++ * distributed with this work for additional information
++ * regarding copyright ownership.  The ASF licenses this file
++ * to you under the Apache License, Version 2.0 (the
++ * "License"); you may not use this file except in compliance
++ * with the License.  You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package org.apache.cassandra.io.util;
++
++import java.nio.ByteBuffer;
++import java.util.concurrent.ThreadLocalRandom;
++import java.util.function.DoubleSupplier;
++
++import org.apache.cassandra.io.compress.BufferType;
++import org.apache.cassandra.io.compress.CorruptBlockException;
++import org.apache.cassandra.io.sstable.CorruptSSTableException;
++import org.apache.cassandra.utils.ChecksumType;
++
++/**
++ * Reads an uncompressed data file in the chunks its checksums were calculated for, and verifies every chunk before
++ * handing it out. Uses regular reads also when the disk access mode is mmap, because a chunk has to be copied before
++ * it is verified: the content of a mapped page can be evicted and read from disk again after the verification.
++ */
++class ChecksummedChunkReader extends AbstractReaderFileProxy implements ChunkReader
++{
++    private final ChunkChecksums checksums;
++    private final BufferType bufferType;
++    private final DoubleSupplier crcCheckChanceSupplier;
++
++    ChecksummedChunkReader(ChannelProxy channel, long fileLength, BufferType bufferType, ChunkChecksums checksums, DoubleSupplier crcCheckChanceSupplier)
++    {
++        super(channel, fileLength);
++        this.checksums = checksums;
++        this.bufferType = bufferType;
++        this.crcCheckChanceSupplier = crcCheckChanceSupplier;
++    }
++
++    @Override
++    public void readChunk(long position, ByteBuffer buffer)
++    {
++        assert (position & (chunkSize() - 1)) == 0 && buffer.capacity() == chunkSize();
++
++        buffer.clear();
++        // fileLength may be less than the length of the file, but the checksum always covers the whole chunk
++        while (buffer.hasRemaining() && channel.read(buffer, position + buffer.position()) > 0);
++        buffer.flip();
++
++        if (position < fileLength && shouldCheckCrc() && !isValid(position, buffer))
++        {
++            // make sure the reader does not see corrupt data
++            buffer.position(0).limit(0);
++            throw new CorruptSSTableException(new CorruptBlockException(channel.filePath(), position, chunkSize()), channel.filePath());
++        }
++    }
++
++    private boolean isValid(long position, ByteBuffer buffer)
++    {
++        if (!buffer.hasRemaining() || !checksums.covers(position))
++            return false;
++
++        int checksum = (int) ChecksumType.CRC32.of(buffer);
++        buffer.rewind();
++        return checksum == checksums.get(position);
++    }
++
++    private boolean shouldCheckCrc()
++    {
++        double chance = getCrcCheckChance();
++        return chance >= 1d || (chance > 0d && chance > ThreadLocalRandom.current().nextDouble());
++    }
++
++    @Override
++    public double getCrcCheckChance()
++    {
++        return crcCheckChanceSupplier.getAsDouble();
++    }
++
++    @Override
++    public int chunkSize()
++    {
++        return checksums.chunkSize();
++    }
++
++    @Override
++    public BufferType preferredBufferType()
++    {
++        return bufferType;
++    }
++
++    @Override
++    public Rebufferer instantiateRebufferer(boolean isScan)
++    {
++        return new BufferManagingRebufferer.Aligned(this);
++    }
++
++    @Override
++    public String toString()
++    {
++        return String.format("%s(%s - chunk length %d, data length %d)",
++                             getClass().getSimpleName(),
++                             channel.filePath(),
++                             chunkSize(),
++                             fileLength());
++    }
++}
+diff --git a/src/java/org/apache/cassandra/io/util/ChecksummedSequentialWriter.java b/src/java/org/apache/cassandra/io/util/ChecksummedSequentialWriter.java
+index fa8fad7d57..14500e1624 100644
+--- a/src/java/org/apache/cassandra/io/util/ChecksummedSequentialWriter.java
++++ b/src/java/org/apache/cassandra/io/util/ChecksummedSequentialWriter.java
+@@ -17,9 +17,13 @@
+  */
+ package org.apache.cassandra.io.util;
+ 
++import java.io.EOFException;
++import java.io.IOException;
+ import java.nio.ByteBuffer;
+ import java.util.Optional;
+ 
++import org.apache.cassandra.io.FSReadError;
++
+ public class ChecksummedSequentialWriter extends SequentialWriter
+ {
+     private static final SequentialWriterOption CRC_WRITER_OPTION = SequentialWriterOption.newBuilder()
+@@ -42,11 +46,58 @@ public class ChecksummedSequentialWriter extends SequentialWriter
+     @Override
+     protected void flushData()
+     {
+-        super.flushData();
++        // The checksum must be added first, because flushing may trigger opening the file for reading
+         ByteBuffer toAppend = buffer.duplicate();
+-        toAppend.position(0);
+-        toAppend.limit(buffer.position());
++        toAppend.flip();
+         crcMetadata.appendDirect(toAppend, false);
++        super.flushData();
++    }
++
++    /**
++     * @return the checksums of all data flushed so far
++     */
++    public ChunkChecksums openChecksums()
++    {
++        if (crcWriter.buffer != null)
++            crcWriter.doFlush(0);
++        return ChunkChecksums.load(crcWriter.getFile());
++    }
++
++    /**
++     * If the mark is in a chunk which was already written, its beginning has to be buffered again. Otherwise the data
++     * written next would not start at a chunk boundary, and none of the following checksums would match.
++     */
++    @Override
++    public void resetAndTruncate(DataPosition mark)
++    {
++        long target = ((BufferedFileWriterMark) mark).pointer;
++        if (target >= bufferOffset)
++        {
++            super.resetAndTruncate(mark);
++            return;
++        }
++
++        int chunkSize = buffer.capacity();
++        ByteBuffer partialChunk = ByteBuffer.allocate((int) (target % chunkSize));
++        long chunkStart = target - partialChunk.capacity();
++        try
++        {
++            while (partialChunk.hasRemaining())
++            {
++                if (fchannel.read(partialChunk, chunkStart + partialChunk.position()) < 0)
++                    throw new EOFException();
++            }
++        }
++        catch (IOException e)
++        {
++            throw new FSReadError(e, getPath());
++        }
++        partialChunk.flip();
++
++        super.resetAndTruncate(new BufferedFileWriterMark(chunkStart));
++        // the first value in the file is the chunk size
++        crcWriter.resetAndTruncate(new BufferedFileWriterMark((1 + chunkStart / chunkSize) * Integer.BYTES));
++        buffer.put(partialChunk);
+     }
+ 
+     protected class TransactionalProxy extends SequentialWriter.TransactionalProxy
+diff --git a/src/java/org/apache/cassandra/io/util/ChunkChecksums.java b/src/java/org/apache/cassandra/io/util/ChunkChecksums.java
+new file mode 100644
+index 0000000000..0911fa3e8f
+--- /dev/null
++++ b/src/java/org/apache/cassandra/io/util/ChunkChecksums.java
+@@ -0,0 +1,112 @@
++/*
++ * Licensed to the Apache Software Foundation (ASF) under one
++ * or more contributor license agreements.  See the NOTICE file
++ * distributed with this work for additional information
++ * regarding copyright ownership.  The ASF licenses this file
++ * to you under the Apache License, Version 2.0 (the
++ * "License"); you may not use this file except in compliance
++ * with the License.  You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package org.apache.cassandra.io.util;
++
++import java.io.IOException;
++
++import org.apache.cassandra.io.sstable.CorruptSSTableException;
++import org.apache.cassandra.utils.concurrent.Ref;
++import org.apache.cassandra.utils.concurrent.WrappedSharedCloseable;
++
++/**
++ * The CRC32 of every chunk of an uncompressed data file, as stored in its CRC.db component. This is to
++ * {@link ChecksummedChunkReader} what {@link org.apache.cassandra.io.compress.CompressionMetadata} is to
++ * {@link CompressedChunkReader}: shared by all readers of the file and kept off heap.
++ */
++public final class ChunkChecksums extends WrappedSharedCloseable
++{
++    /** Far above anything that is written; protects from allocating huge buffers if the header is corrupt. */
++    private static final int MAX_CHUNK_SIZE = 1 << 20;
++
++    private final int chunkSize;
++    private final long chunkCount;
++    private final Memory checksums;
++
++    private ChunkChecksums(int chunkSize, long chunkCount, Memory checksums)
++    {
++        super(checksums);
++        this.chunkSize = chunkSize;
++        this.chunkCount = chunkCount;
++        this.checksums = checksums;
++    }
++
++    private ChunkChecksums(ChunkChecksums copy)
++    {
++        super(copy);
++        this.chunkSize = copy.chunkSize;
++        this.chunkCount = copy.chunkCount;
++        this.checksums = copy.checksums;
++    }
++
++    /**
++     * @throws CorruptSSTableException if the file is not a valid list of checksums
++     */
++    public static ChunkChecksums load(File crcFile)
++    {
++        Memory checksums = null;
++        try (FileInputStreamPlus in = crcFile.newInputStream())
++        {
++            int chunkSize = in.readInt();
++            if (chunkSize <= 0 || chunkSize > MAX_CHUNK_SIZE || Integer.bitCount(chunkSize) != 1)
++                throw new IOException("Invalid checksum chunk size " + chunkSize);
++
++            long count = (crcFile.length() - Integer.BYTES) / Integer.BYTES;
++            checksums = Memory.allocate(Math.max(1, count) * Integer.BYTES);
++            for (long i = 0; i < count; i++)
++                checksums.setInt(i * Integer.BYTES, in.readInt());
++            return new ChunkChecksums(chunkSize, count, checksums);
++        }
++        catch (IOException e)
++        {
++            if (checksums != null)
++                checksums.close();
++            throw new CorruptSSTableException(e, crcFile);
++        }
++    }
++
++    public int chunkSize()
++    {
++        return chunkSize;
++    }
++
++    /** @return whether there is a checksum for the chunk that starts at the given position of the data file */
++    boolean covers(long position)
++    {
++        return position / chunkSize < chunkCount;
++    }
++
++    /** @return the checksum of the chunk that starts at the given position of the data file */
++    int get(long position)
++    {
++        return checksums.getInt(position / chunkSize * Integer.BYTES);
++    }
++
++    @Override
++    public void addTo(Ref.IdentityCollection identities)
++    {
++        super.addTo(identities);
++        identities.add(checksums);
++    }
++
++    @Override
++    public ChunkChecksums sharedCopy()
++    {
++        return new ChunkChecksums(this);
++    }
++}
+diff --git a/src/java/org/apache/cassandra/io/util/FileHandle.java b/src/java/org/apache/cassandra/io/util/FileHandle.java
+index 9145a796aa..31db048bcc 100644
+--- a/src/java/org/apache/cassandra/io/util/FileHandle.java
++++ b/src/java/org/apache/cassandra/io/util/FileHandle.java
+@@ -21,6 +21,8 @@ import java.util.Optional;
+ import java.util.function.DoubleSupplier;
+ import java.util.function.Function;
+ 
++import javax.annotation.Nullable;
++
+ import com.google.common.annotations.VisibleForTesting;
+ import com.google.common.util.concurrent.RateLimiter;
+ 
+@@ -70,6 +72,12 @@ public class FileHandle extends SharedCloseableImpl
+      */
+     private final Optional<CompressionMetadata> compressionMetadata;
+ 
++    /*
++     * Checksums of an uncompressed file, null if it is compressed or its content is not verified
++     */
++    @Nullable
++    private final ChunkChecksums checksums;
++
+     private final DiskAccessMode diskAccessMode;
+ 
+     // Properties to support unbuilding via toBuilder
+@@ -84,6 +92,7 @@ public class FileHandle extends SharedCloseableImpl
+                        ChannelProxy channel,
+                        RebuffererFactory rebuffererFactory,
+                        CompressionMetadata compressionMetadata,
++                       @Nullable ChunkChecksums checksums,
+                        long onDiskLength,
+                        DiskAccessMode diskAccessMode,
+                        ChunkCache chunkCache,
+@@ -97,6 +106,7 @@ public class FileHandle extends SharedCloseableImpl
+         this.rebuffererFactory = rebuffererFactory;
+         this.channel = channel;
+         this.compressionMetadata = Optional.ofNullable(compressionMetadata);
++        this.checksums = checksums;
+         this.onDiskLength = onDiskLength;
+         this.diskAccessMode = diskAccessMode;
+         this.chunkCache = chunkCache;
+@@ -113,6 +123,7 @@ public class FileHandle extends SharedCloseableImpl
+         channel = copy.channel;
+         rebuffererFactory = copy.rebuffererFactory;
+         compressionMetadata = copy.compressionMetadata;
++        checksums = copy.checksums;
+         onDiskLength = copy.onDiskLength;
+         diskAccessMode = copy.diskAccessMode;
+         chunkCache = copy.chunkCache;
+@@ -130,6 +141,7 @@ public class FileHandle extends SharedCloseableImpl
+                .withCrcCheckChance(crcCheckChanceSupplier)
+                .withMmappedRegionsCache(mmappedRegionsCache)
+                .withCompressionMetadata(compressionMetadata.orElse(null))
++               .withChecksums(checksums)
+                .withLengthOverride(lengthOverride)
+                .withChunkCache(chunkCache)
+                .bufferSize(bufferSize)
+@@ -291,16 +303,19 @@ public class FileHandle extends SharedCloseableImpl
+         final ChannelProxy channel;
+         final RebuffererFactory rebufferer;
+         final CompressionMetadata compressionMetadata;
++        final ChunkChecksums checksums;
+         final Optional<ChunkCache> chunkCache;
+ 
+         private Cleanup(ChannelProxy channel,
+                         RebuffererFactory rebufferer,
+                         CompressionMetadata compressionMetadata,
++                        ChunkChecksums checksums,
+                         ChunkCache chunkCache)
+         {
+             this.channel = channel;
+             this.rebufferer = rebufferer;
+             this.compressionMetadata = compressionMetadata;
++            this.checksums = checksums;
+             this.chunkCache = Optional.ofNullable(chunkCache);
+         }
+ 
+@@ -318,6 +333,10 @@ public class FileHandle extends SharedCloseableImpl
+                 {
+                     compressionMetadata.close();
+                 }
++                if (checksums != null)
++                {
++                    checksums.close();
++                }
+             }
+             finally
+             {
+@@ -343,6 +362,7 @@ public class FileHandle extends SharedCloseableImpl
+         public final File file;
+ 
+         private CompressionMetadata compressionMetadata;
++        private ChunkChecksums checksums;
+         private DoubleSupplier crcCheckChanceSupplier = () -> 1.0;
+         private ChunkCache chunkCache;
+         private int bufferSize = RandomAccessReader.DEFAULT_BUFFER_SIZE;
+@@ -383,6 +403,19 @@ public class FileHandle extends SharedCloseableImpl
+             return this;
+         }
+ 
++        /**
++         * Provide the {@link ChunkChecksums} to verify an uncompressed file with. They are shared and must be closed by
++         * the caller in the same way as the argument of {@link #withCompressionMetadata(CompressionMetadata)}.
++         *
++         * @param checksums checksums to use, can be {@code null} if the file should not be verified
++         * @return this object
++         */
++        public Builder withChecksums(@Nullable ChunkChecksums checksums)
++        {
++            this.checksums = checksums;
++            return this;
++        }
++
+         public Builder withCrcCheckChance(DoubleSupplier crcCheckChanceSupplier)
+         {
+             this.crcCheckChanceSupplier = crcCheckChanceSupplier;
+@@ -479,9 +512,11 @@ public class FileHandle extends SharedCloseableImpl
+             ChannelProxy channel = null;
+             MmappedRegions regions = null;
+             CompressionMetadata compressionMetadata = null;
++            ChunkChecksums checksums = null;
+             try
+             {
+                 compressionMetadata = this.compressionMetadata != null ? this.compressionMetadata.sharedCopy() : null;
++                checksums = this.checksums != null ? this.checksums.sharedCopy() : null;
+                 channel = channelProxyFactory.apply(file);
+ 
+                 long fileLength = (compressionMetadata != null) ? compressionMetadata.compressedFileLength : channel.size();
+@@ -492,6 +527,10 @@ public class FileHandle extends SharedCloseableImpl
+                 {
+                     rebuffererFactory = new EmptyRebufferer(channel);
+                 }
++                else if (compressionMetadata == null && checksums != null)
++                {
++                    rebuffererFactory = maybeCached(new ChecksummedChunkReader(channel, length, bufferType, checksums, crcCheckChanceSupplier));
++                }
+                 else if (DiskAccessMode.mmap == diskAccessMode)
+                 {
+                     if (compressionMetadata != null)
+@@ -529,13 +568,13 @@ public class FileHandle extends SharedCloseableImpl
+                     }
+                 }
+ 
+-                Cleanup cleanup = new Cleanup(channel, rebuffererFactory, compressionMetadata, chunkCache);
+-                return new FileHandle(cleanup, channel, rebuffererFactory, compressionMetadata, length, diskAccessMode, chunkCache,
++                Cleanup cleanup = new Cleanup(channel, rebuffererFactory, compressionMetadata, checksums, chunkCache);
++                return new FileHandle(cleanup, channel, rebuffererFactory, compressionMetadata, checksums, length, diskAccessMode, chunkCache,
+                                       mmappedRegionsCache, crcCheckChanceSupplier, lengthOverride, bufferSize, bufferType);
+             }
+             catch (Throwable t)
+             {
+-                Throwables.closeNonNullAndAddSuppressed(t, regions, channel, compressionMetadata);
++                Throwables.closeNonNullAndAddSuppressed(t, regions, channel, compressionMetadata, checksums);
+                 throw t;
+             }
+         }
+diff --git a/src/java/org/apache/cassandra/io/util/RandomAccessReader.java b/src/java/org/apache/cassandra/io/util/RandomAccessReader.java
+index b01b0c577e..78e8e2aece 100644
+--- a/src/java/org/apache/cassandra/io/util/RandomAccessReader.java
++++ b/src/java/org/apache/cassandra/io/util/RandomAccessReader.java
+@@ -78,6 +78,11 @@ public class RandomAccessReader extends RebufferingInputStream implements FileDa
+     private void reBufferAt(long position)
+     {
+         bufferHolder.release();
++        // Do not keep the released buffer if reading fails. It would be used, and released again when closing.
++        bufferHolder = Rebufferer.EMPTY;
++        buffer = bufferHolder.buffer();
++        bufferHolderOffset = position;
++
+         bufferHolder = rebufferer.rebuffer(position);
+         buffer = bufferHolder.buffer();
+         long newOffset = bufferHolder.offset();
+diff --git a/test/distributed/org/apache/cassandra/distributed/test/CorruptionPropagationTest.java b/test/distributed/org/apache/cassandra/distributed/test/CorruptionPropagationTest.java
+new file mode 100644
+index 0000000000..8fd71e1957
+--- /dev/null
++++ b/test/distributed/org/apache/cassandra/distributed/test/CorruptionPropagationTest.java
+@@ -0,0 +1,163 @@
++/*
++ * Licensed to the Apache Software Foundation (ASF) under one
++ * or more contributor license agreements.  See the NOTICE file
++ * distributed with this work for additional information
++ * regarding copyright ownership.  The ASF licenses this file
++ * to you under the Apache License, Version 2.0 (the
++ * "License"); you may not use this file except in compliance
++ * with the License.  You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package org.apache.cassandra.distributed.test;
++
++import java.nio.ByteBuffer;
++import java.nio.channels.FileChannel;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.nio.file.StandardOpenOption;
++
++import org.junit.AfterClass;
++import org.junit.Assert;
++import org.junit.BeforeClass;
++import org.junit.Test;
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++
++import org.apache.cassandra.cache.ChunkCache;
++import org.apache.cassandra.db.ColumnFamilyStore;
++import org.apache.cassandra.db.Keyspace;
++import org.apache.cassandra.distributed.Cluster;
++import org.apache.cassandra.distributed.api.ConsistencyLevel;
++import org.apache.cassandra.distributed.api.IInvokableInstance;
++import org.apache.cassandra.distributed.impl.INodeProvisionStrategy;
++import org.apache.cassandra.io.sstable.format.SSTableFormat.Components;
++import org.apache.cassandra.io.sstable.format.SSTableReader;
++
++/**
++ * A replica whose disk silently changed a value must not have that value returned to clients, nor written over the
++ * healthy replicas by read repair. See CASSANDRA-12682.
++ */
++public class CorruptionPropagationTest extends TestBaseImpl
++{
++    private static final Logger logger = LoggerFactory.getLogger(CorruptionPropagationTest.class);
++
++    private static final String GOOD = "balance=5000000100";
++    // reconciliation of equal timestamps prefers the greater value
++    private static final String GREATER = "balance=9000000100";
++    private static final String SMALLER = "balance=1000000100";
++
++    private static Cluster cluster;
++    private static int tables;
++
++    @BeforeClass
++    public static void startCluster() throws Throwable
++    {
++        cluster = init(Cluster.build(3)
++                              .withNodeProvisionStrategy(INodeProvisionStrategy.Strategy.OneNetworkInterface)
++                              .start());
++        cluster.setUncaughtExceptionsFilter(t -> t.getClass().getSimpleName().equals("CorruptSSTableException"));
++    }
++
++    @AfterClass
++    public static void stopCluster()
++    {
++        if (cluster != null)
++            cluster.close();
++    }
++
++    @Test
++    public void uncompressedGreaterValue() throws Throwable
++    {
++        testCorruptReplica("{'enabled': false}", GREATER);
++    }
++
++    @Test
++    public void uncompressedSmallerValue() throws Throwable
++    {
++        testCorruptReplica("{'enabled': false}", SMALLER);
++    }
++
++    @Test
++    public void compressedGreaterValue() throws Throwable
++    {
++        testCorruptReplica("{'class': 'NoopCompressor'}", GREATER);
++    }
++
++    private void testCorruptReplica(String compression, String corruptValue) throws Throwable
++    {
++        String table = KEYSPACE + ".t" + tables++;
++        String name = table.substring(KEYSPACE.length() + 1);
++        cluster.schemaChange("CREATE TABLE " + table + " (k int PRIMARY KEY, v text) WITH compression = " + compression);
++        cluster.coordinator(1).execute("INSERT INTO " + table + " (k, v) VALUES (1, ?)", ConsistencyLevel.ALL, GOOD);
++        cluster.forEach(i -> i.flush(KEYSPACE));
++        corrupt(cluster.get(1), name, corruptValue);
++
++        String result = read(table, ConsistencyLevel.ALL);
++        String[] replicas = new String[4];
++        for (int i = 1; i <= 3; i++)
++            replicas[i] = readLocally(cluster.get(i), table);
++        logger.info("RESULT compression={} corruptValue={} client={} node1={} node2={} node3={}",
++                    compression, corruptValue, result, replicas[1], replicas[2], replicas[3]);
++
++        Assert.assertNotEquals("corrupt value returned to the client", corruptValue, result);
++        Assert.assertEquals("corrupt value written to node 2", GOOD, replicas[2]);
++        Assert.assertEquals("corrupt value written to node 3", GOOD, replicas[3]);
++    }
++
++    /** Null stands for a failed read. */
++    private static String read(String table, ConsistencyLevel cl)
++    {
++        try
++        {
++            return (String) cluster.coordinator(2).execute("SELECT v FROM " + table + " WHERE k = 1", cl)[0][0];
++        }
++        catch (Throwable t)
++        {
++            logger.info("Read failed: {}", t.toString());
++            return null;
++        }
++    }
++
++    private static String readLocally(IInvokableInstance instance, String table)
++    {
++        try
++        {
++            return (String) instance.executeInternal("SELECT v FROM " + table + " WHERE k = 1")[0][0];
++        }
++        catch (Throwable t)
++        {
++            return null;
++        }
++    }
++
++    private static void corrupt(IInvokableInstance instance, String table, String corruptValue) throws Throwable
++    {
++        String path = instance.callOnInstance(() -> {
++            ColumnFamilyStore cfs = Keyspace.open(KEYSPACE).getColumnFamilyStore(table);
++            Assert.assertEquals(1, cfs.getLiveSSTables().size());
++            SSTableReader sstable = cfs.getLiveSSTables().iterator().next();
++            return sstable.descriptor.fileFor(Components.DATA).absolutePath();
++        });
++
++        Path file = Path.of(path);
++        int position = new String(Files.readAllBytes(file), StandardCharsets.ISO_8859_1).indexOf(GOOD);
++        Assert.assertTrue(position >= 0);
++        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE))
++        {
++            channel.write(ByteBuffer.wrap(corruptValue.getBytes(StandardCharsets.ISO_8859_1)), position);
++        }
++        instance.runOnInstance(() -> {
++            if (ChunkCache.instance != null)
++                ChunkCache.instance.clear();
++        });
++    }
++}
+diff --git a/test/unit/org/apache/cassandra/io/sstable/SSTableCursorReaderCopyCellValueTest.java b/test/unit/org/apache/cassandra/io/sstable/SSTableCursorReaderCopyCellValueTest.java
+index b4c14f456e..637941a727 100644
+--- a/test/unit/org/apache/cassandra/io/sstable/SSTableCursorReaderCopyCellValueTest.java
++++ b/test/unit/org/apache/cassandra/io/sstable/SSTableCursorReaderCopyCellValueTest.java
+@@ -189,7 +189,7 @@ public class SSTableCursorReaderCopyCellValueTest extends CQLTester
+     private SSTableReader writeOneLongValueThenTruncateInsideIt() throws Exception
+     {
+         createTable("CREATE TABLE %s (pk bigint, ck bigint, v text, PRIMARY KEY (pk, ck)) " +
+-                    "WITH compression = {'enabled': 'false'}");
++                    "WITH compression = {'enabled': 'false'} AND crc_check_chance = 0"); // else the checksum fails first
+         ColumnFamilyStore cfs = getCurrentColumnFamilyStore();
+         cfs.disableAutoCompaction();
+         execute("INSERT INTO %s (pk, ck, v) VALUES (?, ?, ?)", 1L, 1L, "v".repeat(LONG_VALUE_LENGTH));
+diff --git a/test/unit/org/apache/cassandra/io/sstable/SSTableCursorReaderCorruptCellCountTest.java b/test/unit/org/apache/cassandra/io/sstable/SSTableCursorReaderCorruptCellCountTest.java
+index 806afb15e6..43fc18185f 100644
+--- a/test/unit/org/apache/cassandra/io/sstable/SSTableCursorReaderCorruptCellCountTest.java
++++ b/test/unit/org/apache/cassandra/io/sstable/SSTableCursorReaderCorruptCellCountTest.java
+@@ -63,7 +63,7 @@ public class SSTableCursorReaderCorruptCellCountTest extends CQLTester
+     public void corruptCellCountIsReportedAtTheDamagedField() throws Exception
+     {
+         createTable("CREATE TABLE %s (pk bigint, ck bigint, m map<text, bigint>, PRIMARY KEY (pk, ck)) " +
+-                    "WITH compression = {'enabled': 'false'}");
++                    "WITH compression = {'enabled': 'false'} AND crc_check_chance = 0"); // else the checksum fails first
+         ColumnFamilyStore cfs = getCurrentColumnFamilyStore();
+         cfs.disableAutoCompaction();
+         // A partial update of one element writes a cell and no complex deletion (see
+diff --git a/test/unit/org/apache/cassandra/io/sstable/ScrubTest.java b/test/unit/org/apache/cassandra/io/sstable/ScrubTest.java
+index f641be4149..8f786d14c3 100644
+--- a/test/unit/org/apache/cassandra/io/sstable/ScrubTest.java
++++ b/test/unit/org/apache/cassandra/io/sstable/ScrubTest.java
+@@ -98,6 +98,7 @@ import org.apache.cassandra.io.sstable.metadata.MetadataCollector;
+ import org.apache.cassandra.io.util.File;
+ import org.apache.cassandra.io.util.FileUtils;
+ import org.apache.cassandra.schema.KeyspaceParams;
++import org.apache.cassandra.schema.SchemaTestUtil;
+ import org.apache.cassandra.utils.ByteBufferUtil;
+ import org.apache.cassandra.utils.OutputHandler;
+ import org.apache.cassandra.utils.Throwables;
+@@ -233,6 +234,8 @@ public class ScrubTest
+         //make sure to override at most 1 chunk when compression is enabled
+         //use 0x00 instead of the usual 0x7A because if by any chance it's able to iterate over the corrupt
+         //section, then we get many out-of-order errors, which we don't want
++        if (!sstable.compression)
++            disableChecksumVerification(cfs);
+         overrideWithGarbage(sstable, ByteBufferUtil.bytes("0"), ByteBufferUtil.bytes("1"), (byte) 0x00);
+ 
+         // with skipCorrupted == false, the scrub is expected to fail
+@@ -345,6 +348,15 @@ public class ScrubTest
+                                   2);   // corrupt after the second partition, no way to resync
+     }
+ 
++    /**
++     * Without verification scrub can salvage every partition of an uncompressed file it is able to parse. With it, all
++     * partitions of a corrupt chunk are lost, as in compressed files.
++     */
++    public static void disableChecksumVerification(ColumnFamilyStore cfs)
++    {
++        SchemaTestUtil.announceTableUpdate(cfs.metadata().unbuild().crcCheckChance(0).build());
++    }
++
+     public void testCorruptionInSmallFile(ThrowingBiConsumer<SSTableReader, String[], IOException> corrupt, boolean isFullyRecoverable, int expectedPartitions) throws IOException, WriteTimeoutException
+     {
+         CompactionManager.instance.disableAutoCompaction();
+@@ -360,6 +372,7 @@ public class ScrubTest
+         // cannot test this with compression
+         assumeFalse(sstable.metadata().params.compression.isEnabled());
+ 
++        disableChecksumVerification(cfs);
+         // overwrite one row with garbage
+         corrupt.accept(sstable, keys);
+ 
+@@ -404,6 +417,7 @@ public class ScrubTest
+         // cannot test this with compression
+         assumeFalse(sstable.metadata().params.compression.isEnabled());
+ 
++        disableChecksumVerification(cfs);
+         overrideWithGarbage(sstable, 0, 2, (byte) 0x7A);
+ 
+         performScrub(cfs, false, true, false, 2);
+diff --git a/test/unit/org/apache/cassandra/io/sstable/SilentCorruptionTest.java b/test/unit/org/apache/cassandra/io/sstable/SilentCorruptionTest.java
+new file mode 100644
+index 0000000000..786b8c37ce
+--- /dev/null
++++ b/test/unit/org/apache/cassandra/io/sstable/SilentCorruptionTest.java
+@@ -0,0 +1,267 @@
++/*
++ * Licensed to the Apache Software Foundation (ASF) under one
++ * or more contributor license agreements.  See the NOTICE file
++ * distributed with this work for additional information
++ * regarding copyright ownership.  The ASF licenses this file
++ * to you under the Apache License, Version 2.0 (the
++ * "License"); you may not use this file except in compliance
++ * with the License.  You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package org.apache.cassandra.io.sstable;
++
++import java.io.IOException;
++import java.nio.channels.FileChannel;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.StandardOpenOption;
++import java.util.List;
++
++import com.google.common.collect.Iterables;
++
++import org.junit.After;
++import org.junit.Assert;
++import org.junit.Before;
++import org.junit.Test;
++import org.junit.runner.RunWith;
++import org.junit.runners.Parameterized;
++import org.junit.runners.Parameterized.Parameter;
++import org.junit.runners.Parameterized.Parameters;
++
++import org.apache.cassandra.cache.ChunkCache;
++import org.apache.cassandra.config.Config.DiskAccessMode;
++import org.apache.cassandra.config.DatabaseDescriptor;
++import org.apache.cassandra.cql3.CQLTester;
++import org.apache.cassandra.cql3.UntypedResultSet;
++import org.apache.cassandra.db.ColumnFamilyStore;
++import org.apache.cassandra.db.compaction.CompactionManager;
++import org.apache.cassandra.io.sstable.format.SSTableFormat;
++import org.apache.cassandra.io.sstable.format.SSTableFormat.Components;
++import org.apache.cassandra.io.sstable.format.SSTableReader;
++import org.apache.cassandra.io.util.RandomAccessReader;
++import org.apache.cassandra.utils.ByteBufferUtil;
++import org.apache.cassandra.utils.Throwables;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++/**
++ * Corruption that leaves an sstable structurally valid, such as a flipped bit inside a cell value, must be detected
++ * by checksums because nothing else can notice it. See CASSANDRA-12682.
++ */
++@RunWith(Parameterized.class)
++public class SilentCorruptionTest extends CQLTester
++{
++    private static final String GOOD = "balance=0000000100";
++    private static final String BAD = "balance=9000000100";
++
++    @Parameter
++    public String format;
++
++    private SSTableFormat<?, ?> originalFormat;
++
++    @Parameters(name = "{0}")
++    public static List<String> formats()
++    {
++        return List.of("big", "bti");
++    }
++
++    @Before
++    public void setFormat()
++    {
++        originalFormat = DatabaseDescriptor.getSelectedSSTableFormat();
++        DatabaseDescriptor.setSelectedSSTableFormat(DatabaseDescriptor.getSSTableFormats().get(format));
++        DatabaseDescriptor.setDiskAccessMode(DiskAccessMode.standard);
++    }
++
++    @After
++    public void restoreFormat()
++    {
++        DatabaseDescriptor.setSelectedSSTableFormat(originalFormat);
++    }
++
++    @Test
++    public void readOfUncompressedTableDetectsCorruptValue() throws Throwable
++    {
++        testReadDetectsCorruptValue("{'enabled': false}");
++    }
++
++    @Test
++    public void readOfUncompressedMmappedTableDetectsCorruptValue() throws Throwable
++    {
++        DatabaseDescriptor.setDiskAccessMode(DiskAccessMode.mmap);
++        testReadDetectsCorruptValue("{'enabled': false}");
++    }
++
++    @Test
++    public void readOfCompressedTableDetectsCorruptValue() throws Throwable
++    {
++        testReadDetectsCorruptValue("{'class': 'NoopCompressor'}");
++    }
++
++    @Test
++    public void compactionOfUncompressedTableDoesNotLaunderCorruptValue() throws Throwable
++    {
++        testCompactionDoesNotLaunderCorruptValue("{'enabled': false}");
++    }
++
++    @Test
++    public void compactionOfCompressedTableDoesNotLaunderCorruptValue() throws Throwable
++    {
++        testCompactionDoesNotLaunderCorruptValue("{'class': 'NoopCompressor'}");
++    }
++
++    /** What scrub keeps must be correct; the partitions it drops can then be repaired from other replicas. */
++    @Test
++    public void scrubKeepsOnlyVerifiedPartitions() throws Throwable
++    {
++        createTable("CREATE TABLE %s (k int PRIMARY KEY, v text) WITH compression = {'enabled': false}");
++        ColumnFamilyStore cfs = getCurrentColumnFamilyStore();
++        cfs.disableAutoCompaction();
++        int partitions = 400;
++        String padding = "x".repeat(1000);
++        for (int k = 0; k < partitions; k++)
++            execute("INSERT INTO %s (k, v) VALUES (?, ?)", k, k == 200 ? GOOD + padding : padding);
++        flush();
++        SSTableReader sstable = Iterables.getOnlyElement(cfs.getLiveSSTables());
++        overwrite(sstable, indexOf(sstable, GOOD), BAD);
++
++        CompactionManager.instance.performScrub(cfs, new IScrubber.Options.Builder().skipCorrupted().checkData().build(), 1);
++
++        int kept = 0;
++        for (UntypedResultSet.Row row : execute("SELECT k, v FROM %s"))
++        {
++            Assert.assertEquals(padding, row.getString("v"));
++            kept++;
++        }
++        // about 64 partitions share the corrupt chunk
++        assertThat(kept).isBetween(partitions - 70, partitions - 1);
++        assertThat(cfs.getLiveSSTables()).allSatisfy(s -> assertThat(indexOf(s, BAD)).isNegative());
++    }
++
++    /** A failed read must not break the healthy chunk the same reader used before, which others may use as well. */
++    @Test(timeout = 60_000)
++    public void failedReadDoesNotFreeCachedChunk() throws Throwable
++    {
++        for (String compression : List.of("{'class': 'NoopCompressor', 'chunk_length_in_kb': 64}", "{'enabled': false}"))
++        {
++            createTable("CREATE TABLE %s (k int PRIMARY KEY, v text) WITH compression = " + compression);
++            ColumnFamilyStore cfs = getCurrentColumnFamilyStore();
++            cfs.disableAutoCompaction();
++            for (int k = 0; k < 200; k++)
++                execute("INSERT INTO %s (k, v) VALUES (?, ?)", k, "x".repeat(1000));
++            flush();
++            SSTableReader sstable = Iterables.getOnlyElement(cfs.getLiveSSTables());
++            overwrite(sstable, 100_000, BAD);
++
++            for (int i = 0; i < 3; i++)
++            {
++                try (RandomAccessReader reader = sstable.openDataReader())
++                {
++                    reader.seek(0);
++                    reader.readByte();
++                    assertThatThrownBy(() -> reader.seek(100_000)).isInstanceOf(CorruptSSTableException.class);
++                }
++            }
++        }
++    }
++
++    private void testReadDetectsCorruptValue(String compression) throws Throwable
++    {
++        ColumnFamilyStore cfs = createCorruptTable(compression);
++        try
++        {
++            UntypedResultSet rows = execute("SELECT v FROM %s WHERE k = 1");
++            Assert.fail("Corruption was not detected, read returned: " + rows.one().getString("v"));
++        }
++        catch (Throwable t)
++        {
++            assertCausedByCorruption(t);
++        }
++        assertRows(execute("SELECT v FROM %s WHERE k = 2"), row("untouched"));
++    }
++
++    private void testCompactionDoesNotLaunderCorruptValue(String compression) throws Throwable
++    {
++        ColumnFamilyStore cfs = createCorruptTable(compression);
++        try
++        {
++            cfs.forceMajorCompaction();
++        }
++        catch (Throwable t)
++        {
++            assertCausedByCorruption(t);
++        }
++
++        ChunkCache.instance.clear();
++        for (SSTableReader sstable : cfs.getLiveSSTables())
++        {
++            if (indexOf(sstable, BAD) < 0)
++                continue;
++            try
++            {
++                sstable.maybeGetDigestValidator().validate();
++                Assert.fail("Compaction wrote the corrupt value to " + sstable + " with a valid digest");
++            }
++            catch (IOException expected)
++            {
++                // the original corrupt sstable, still recognisable as such
++            }
++        }
++    }
++
++    /** Two sstables, so that the healthy partition is served from a file without corruption. */
++    private ColumnFamilyStore createCorruptTable(String compression) throws Throwable
++    {
++        createTable("CREATE TABLE %s (k int PRIMARY KEY, v text) WITH compression = " + compression);
++        ColumnFamilyStore cfs = getCurrentColumnFamilyStore();
++        cfs.disableAutoCompaction();
++
++        execute("INSERT INTO %s (k, v) VALUES (2, 'untouched')");
++        flush();
++        execute("INSERT INTO %s (k, v) VALUES (1, ?)", GOOD);
++        flush();
++        assertRows(execute("SELECT v FROM %s WHERE k = 1"), row(GOOD));
++
++        int corrupted = 0;
++        for (SSTableReader sstable : cfs.getLiveSSTables())
++        {
++            int position = indexOf(sstable, GOOD);
++            if (position < 0)
++                continue;
++            overwrite(sstable, position, BAD);
++            corrupted++;
++        }
++        Assert.assertEquals(1, corrupted);
++        return cfs;
++    }
++
++    private static void overwrite(SSTableReader sstable, int position, String value) throws IOException
++    {
++        try (FileChannel channel = FileChannel.open(sstable.descriptor.fileFor(Components.DATA).toPath(), StandardOpenOption.WRITE))
++        {
++            channel.write(ByteBufferUtil.bytes(value), position);
++        }
++        ChunkCache.instance.clear();
++    }
++
++    private static int indexOf(SSTableReader sstable, String value) throws IOException
++    {
++        byte[] data = Files.readAllBytes(sstable.descriptor.fileFor(Components.DATA).toPath());
++        return new String(data, StandardCharsets.ISO_8859_1).indexOf(value);
++    }
++
++    private static void assertCausedByCorruption(Throwable t) throws Throwable
++    {
++        if (!Throwables.anyCauseMatches(t, CorruptSSTableException.class::isInstance))
++            throw t;
++    }
++}
+diff --git a/test/unit/org/apache/cassandra/io/util/ChecksummedChunkReaderTest.java b/test/unit/org/apache/cassandra/io/util/ChecksummedChunkReaderTest.java
+new file mode 100644
+index 0000000000..d485e01c7f
+--- /dev/null
++++ b/test/unit/org/apache/cassandra/io/util/ChecksummedChunkReaderTest.java
+@@ -0,0 +1,331 @@
++/*
++ * Licensed to the Apache Software Foundation (ASF) under one
++ * or more contributor license agreements.  See the NOTICE file
++ * distributed with this work for additional information
++ * regarding copyright ownership.  The ASF licenses this file
++ * to you under the Apache License, Version 2.0 (the
++ * "License"); you may not use this file except in compliance
++ * with the License.  You may obtain a copy of the License at
++ *
++ *     http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package org.apache.cassandra.io.util;
++
++import java.io.IOException;
++import java.io.RandomAccessFile;
++import java.util.ArrayList;
++import java.util.Arrays;
++import java.util.List;
++import java.util.Random;
++
++import org.junit.BeforeClass;
++import org.junit.Test;
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++
++import org.apache.cassandra.cache.ChunkCache;
++import org.apache.cassandra.config.Config.DiskAccessMode;
++import org.apache.cassandra.config.DatabaseDescriptor;
++import org.apache.cassandra.io.sstable.CorruptSSTableException;
++import org.apache.cassandra.utils.Clock;
++
++import static org.assertj.core.api.Assertions.assertThat;
++import static org.assertj.core.api.Assertions.assertThatThrownBy;
++
++public class ChecksummedChunkReaderTest
++{
++    private static final Logger logger = LoggerFactory.getLogger(ChecksummedChunkReaderTest.class);
++    private static final int CHUNK = 64 * 1024;
++
++    private final long seed = Clock.Global.nanoTime();
++    private final Random random = new Random(seed);
++
++    @BeforeClass
++    public static void setup()
++    {
++        DatabaseDescriptor.daemonInitialization();
++    }
++
++    /** One changed bit is the hardest corruption to notice, CRC32 finds all of them. */
++    @Test
++    public void everyBitFlipIsDetectedAndIntactChunksStayReadable() throws IOException
++    {
++        logger.info("Seed {}", seed);
++        for (DiskAccessMode mode : new DiskAccessMode[]{ DiskAccessMode.standard, DiskAccessMode.mmap })
++        {
++            byte[] content = randomBytes(5 * CHUNK + 1234);
++            TestFile file = write(content);
++            try (ChunkChecksums checksums = ChunkChecksums.load(file.crc);
++                 FileHandle handle = open(file, checksums, mode, null, 1.0))
++            {
++                for (int i = 0; i < 2000; i++)
++                {
++                    int position = random.nextInt(content.length);
++                    int mask = 1 << random.nextInt(8);
++                    flip(file.data, position, mask);
++                    int corruptChunk = position / CHUNK;
++                    for (int chunk = 0; chunk <= content.length / CHUNK; chunk++)
++                    {
++                        if (chunk == corruptChunk)
++                            assertCorrupt(handle, position);
++                        else if (i % 50 == 0)
++                            assertThat(read(handle, chunk * CHUNK, 100)).isEqualTo(Arrays.copyOfRange(content, chunk * CHUNK, chunk * CHUNK + 100));
++                    }
++                    flip(file.data, position, mask);
++                }
++                assertThat(read(handle, 0, content.length)).isEqualTo(content);
++            }
++        }
++    }
++
++    @Test
++    public void intactFilesOfAnyLengthAreReadable() throws IOException
++    {
++        logger.info("Seed {}", seed);
++        List<Integer> lengths = new ArrayList<>(List.of(1, CHUNK - 1, CHUNK, CHUNK + 1, 2 * CHUNK, 3 * CHUNK - 1));
++        for (int i = 0; i < 200; i++)
++            lengths.add(1 + random.nextInt(4 * CHUNK));
++
++        for (int length : lengths)
++        {
++            byte[] content = randomBytes(length);
++            TestFile file = write(content);
++            try (ChunkChecksums checksums = ChunkChecksums.load(file.crc);
++                 FileHandle handle = open(file, checksums, DiskAccessMode.standard, null, 1.0))
++            {
++                assertThat(read(handle, 0, length)).isEqualTo(content);
++                int from = random.nextInt(length);
++                int count = random.nextInt(length - from) + 1;
++                assertThat(read(handle, from, count)).isEqualTo(Arrays.copyOfRange(content, from, from + count));
++            }
++        }
++    }
++
++    @Test
++    public void truncatedDataIsDetected() throws IOException
++    {
++        byte[] content = randomBytes(3 * CHUNK);
++        for (int length : new int[]{ 3 * CHUNK - 1, 2 * CHUNK + 1, 2 * CHUNK })
++        {
++            TestFile file = write(content);
++            try (ChunkChecksums checksums = ChunkChecksums.load(file.crc);
++                 FileHandle handle = open(file, checksums, DiskAccessMode.standard, null, 1.0))
++            {
++                truncate(file.data, length);
++                assertCorrupt(handle, 2 * CHUNK);
++                assertThat(read(handle, CHUNK, 10)).isEqualTo(Arrays.copyOfRange(content, CHUNK, CHUNK + 10));
++            }
++        }
++    }
++
++    @Test
++    public void corruptChunkIsNotCached() throws IOException
++    {
++        byte[] content = randomBytes(2 * CHUNK);
++        TestFile file = write(content);
++        try (ChunkChecksums checksums = ChunkChecksums.load(file.crc);
++             FileHandle handle = open(file, checksums, DiskAccessMode.standard, ChunkCache.instance, 1.0))
++        {
++            flip(file.data, 10, 1);
++            assertCorrupt(handle, 10);
++            assertCorrupt(handle, 10);
++            flip(file.data, 10, 1);
++            assertThat(read(handle, 0, 100)).isEqualTo(Arrays.copyOf(content, 100));
++        }
++    }
++
++    @Test
++    public void verificationCanBeDisabled() throws IOException
++    {
++        TestFile file = write(randomBytes(CHUNK));
++        flip(file.data, 10, 1);
++        try (ChunkChecksums checksums = ChunkChecksums.load(file.crc);
++             FileHandle handle = open(file, checksums, DiskAccessMode.standard, null, 0.0))
++        {
++            assertThat(read(handle, 0, CHUNK)).hasSize(CHUNK);
++        }
++    }
++
++    @Test
++    public void unusableChecksumFileIsReportedAsCorrupt() throws IOException
++    {
++        for (int header : new int[]{ 0, -1, CHUNK + 1, Integer.MIN_VALUE, 1 << 30 })
++        {
++            TestFile file = write(randomBytes(100));
++            try (RandomAccessFile crc = new RandomAccessFile(file.crc.toJavaIOFile(), "rw"))
++            {
++                crc.writeInt(header);
++            }
++            assertThatThrownBy(() -> ChunkChecksums.load(file.crc)).isInstanceOf(CorruptSSTableException.class);
++        }
++
++        TestFile empty = write(randomBytes(100));
++        truncate(empty.crc, 0);
++        assertThatThrownBy(() -> ChunkChecksums.load(empty.crc)).isInstanceOf(CorruptSSTableException.class);
++
++        TestFile incomplete = write(randomBytes(2 * CHUNK));
++        truncate(incomplete.crc, 8);
++        try (ChunkChecksums checksums = ChunkChecksums.load(incomplete.crc);
++             FileHandle handle = open(incomplete, checksums, DiskAccessMode.standard, null, 1.0))
++        {
++            assertThat(read(handle, 0, 10)).hasSize(10);
++            assertCorrupt(handle, CHUNK);
++        }
++    }
++
++    /** Scrub rewinds the writer when a partition turns out to be corrupt after a part of it was already written. */
++    @Test
++    public void checksumsMatchAfterResetAndTruncate() throws IOException
++    {
++        logger.info("Seed {}", seed);
++        for (int run = 0; run < 200; run++)
++        {
++            TestFile file = new TestFile();
++            byte[] expected = new byte[0];
++            try (ChecksummedSequentialWriter writer = file.writer())
++            {
++                for (int i = 0; i < 6; i++)
++                {
++                    byte[] kept = randomBytes(random.nextInt(2 * CHUNK));
++                    writer.write(kept);
++                    expected = concat(expected, kept);
++                    DataPosition mark = writer.mark();
++                    writer.write(randomBytes(random.nextInt(3 * CHUNK)));
++                    writer.resetAndTruncate(mark);
++                    assertThat(writer.position()).isEqualTo(expected.length);
++                }
++                byte[] last = randomBytes(1 + random.nextInt(CHUNK));
++                writer.write(last);
++                expected = concat(expected, last);
++                writer.finish();
++            }
++            try (ChunkChecksums checksums = ChunkChecksums.load(file.crc);
++                 FileHandle handle = open(file, checksums, DiskAccessMode.standard, null, 1.0))
++            {
++                assertThat(read(handle, 0, expected.length)).isEqualTo(expected);
++            }
++        }
++    }
++
++    /** Compaction makes its result readable before it is complete, as soon as the writer reports flushed data. */
++    @Test
++    public void flushedDataIsReadableWhileWriting() throws IOException
++    {
++        TestFile file = new TestFile();
++        byte[] content = randomBytes(5 * CHUNK + 100);
++        List<Long> opened = new ArrayList<>();
++        try (ChecksummedSequentialWriter writer = file.writer())
++        {
++            writer.setPostFlushListener(length -> {
++                if (length == 0 || !opened.isEmpty() && opened.get(opened.size() - 1) == length)
++                    return;
++                try (ChunkChecksums checksums = writer.openChecksums();
++                     FileHandle handle = builder(file, checksums, DiskAccessMode.standard, null, 1.0).withLengthOverride(length - 10).complete())
++                {
++                    assertThat(read(handle, 0, (int) length - 10)).isEqualTo(Arrays.copyOf(content, (int) length - 10));
++                    opened.add(length);
++                }
++                catch (IOException e)
++                {
++                    throw new AssertionError(e);
++                }
++            });
++            writer.write(content);
++            writer.finish();
++        }
++        assertThat(opened).hasSize(6);
++    }
++
++    private static class TestFile
++    {
++        final File data = FileUtils.createTempFile("checksummed", ".data");
++        final File crc = FileUtils.createTempFile("checksummed", ".crc");
++
++        ChecksummedSequentialWriter writer()
++        {
++            data.deleteOnExit();
++            crc.deleteOnExit();
++            return new ChecksummedSequentialWriter(data, crc, null, SequentialWriterOption.newBuilder().bufferSize(CHUNK).build());
++        }
++    }
++
++    private static TestFile write(byte[] content) throws IOException
++    {
++        TestFile file = new TestFile();
++        try (ChecksummedSequentialWriter writer = file.writer())
++        {
++            writer.write(content);
++            writer.finish();
++        }
++        return file;
++    }
++
++    private static FileHandle.Builder builder(TestFile file, ChunkChecksums checksums, DiskAccessMode mode, ChunkCache cache, double chance)
++    {
++        return new FileHandle.Builder(file.data).withChecksums(checksums)
++                                                .withDiskAccessMode(mode)
++                                                .withChunkCache(cache)
++                                                .withCrcCheckChance(() -> chance);
++    }
++
++    private static FileHandle open(TestFile file, ChunkChecksums checksums, DiskAccessMode mode, ChunkCache cache, double chance)
++    {
++        return builder(file, checksums, mode, cache, chance).complete();
++    }
++
++    private static byte[] read(FileHandle handle, long position, int length) throws IOException
++    {
++        try (RandomAccessReader reader = handle.createReader())
++        {
++            byte[] bytes = new byte[length];
++            reader.seek(position);
++            reader.readFully(bytes);
++            return bytes;
++        }
++    }
++
++    private static void assertCorrupt(FileHandle handle, long position)
++    {
++        assertThatThrownBy(() -> read(handle, position, 1)).isInstanceOf(CorruptSSTableException.class);
++    }
++
++    private static void flip(File file, long position, int mask) throws IOException
++    {
++        try (RandomAccessFile f = new RandomAccessFile(file.toJavaIOFile(), "rw"))
++        {
++            f.seek(position);
++            int value = f.read();
++            f.seek(position);
++            f.write(value ^ mask);
++        }
++    }
++
++    private static void truncate(File file, long length) throws IOException
++    {
++        try (RandomAccessFile f = new RandomAccessFile(file.toJavaIOFile(), "rw"))
++        {
++            f.setLength(length);
++        }
++    }
++
++    private byte[] randomBytes(int length)
++    {
++        byte[] bytes = new byte[length];
++        random.nextBytes(bytes);
++        return bytes;
++    }
++
++    private static byte[] concat(byte[] a, byte[] b)
++    {
++        byte[] result = Arrays.copyOf(a, a.length + b.length);
++        System.arraycopy(b, 0, result, a.length, b.length);
++        return result;
++    }
++}
+diff --git a/test/unit/org/apache/cassandra/tools/nodetool/ScrubToolTest.java b/test/unit/org/apache/cassandra/tools/nodetool/ScrubToolTest.java
+index 8d0d955eab..719c2d62f8 100644
+--- a/test/unit/org/apache/cassandra/tools/nodetool/ScrubToolTest.java
++++ b/test/unit/org/apache/cassandra/tools/nodetool/ScrubToolTest.java
+@@ -131,6 +131,8 @@ public class ScrubToolTest
+         assertEquals(1, cfs.getLiveSSTables().size());
+         SSTableReader sstable = cfs.getLiveSSTables().iterator().next();
+ 
++        if (!sstable.compression)
++            ScrubTest.disableChecksumVerification(cfs);
+         ScrubTest.overrideWithGarbage(sstable, ByteBufferUtil.bytes("0"), ByteBufferUtil.bytes("1"), (byte) 0x7A);
+ 
+         // with skipCorrupted == true, the corrupt rows will be skipped
+-- 
+2.54.0 (Apple Git-157)
+
+
+From af83d99fcef217a74b6c93e59163e80212a4275f Mon Sep 17 00:00:00 2001
+From: Yash Gandhi <gandhiyash439@gmail.com>
+Date: Sat, 26 Dec 2026 09:38:15 -0500
+Subject: [PATCH 2/2] Write a checksum for every 16 KiB of uncompressed
+ SSTables
+
+Reads of uncompressed SSTables have to load all data covered by a checksum in order to verify it. Smaller chunks reduce
+this overhead for small reads. The size of the chunks is stored in CRC.db, which all versions read, so the format does not
+change.
+
+patch by <author>; reviewed by <reviewer> for CASSANDRA-12682
+
+Generated-by: Claude Opus 5.6
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ NEWS.txt                                      |  5 ++--
+ .../pages/developing/cql/cql_singlefile.adoc  |  2 +-
+ .../pages/managing/operating/compression.adoc |  7 +++---
+ .../io/util/ChecksummedSequentialWriter.java  | 24 ++++++++++++++-----
+ .../io/util/ChecksummedChunkReaderTest.java   |  2 +-
+ 5 files changed, 26 insertions(+), 14 deletions(-)
+
+diff --git a/NEWS.txt b/NEWS.txt
+index 9b0a3deca8..bff0ca6e2a 100644
+--- a/NEWS.txt
++++ b/NEWS.txt
+@@ -108,8 +108,9 @@ Upgrading
+         sstables contain correct data but are now rejected. Before upgrading, find them with 'nodetool verify -e' and
+         rewrite them, or set crc_check_chance = 0 on the table, restart, rewrite them with
+         'nodetool upgradesstables -a' and set the option back.
+-      - A read of less than 64 KiB has to read the whole chunk. Workloads of small random reads that do not fit in the
+-        page cache should use compression, or crc_check_chance = 0. A change from 0 to another value takes effect for
++      - New sstables have a checksum for each 16 KiB instead of 64 KiB, and a read has to load all data covered by a
++        checksum. Workloads of small random reads that do not fit in the page cache benefit from rewriting existing
++        sstables with 'nodetool upgradesstables -a'. crc_check_chance = 0 disables verification. A change from 0 to another value takes effect for
+         sstables opened afterwards.
+     - native_transport_max_message_size_in_bytes, the 4.0 name of native_transport_max_message_size, is accepted as a
+       deprecated name and read in bytes. (CASSANDRA-21956)
+diff --git a/doc/modules/cassandra/pages/developing/cql/cql_singlefile.adoc b/doc/modules/cassandra/pages/developing/cql/cql_singlefile.adoc
+index d016e06cf9..819cf2f65e 100644
+--- a/doc/modules/cassandra/pages/developing/cql/cql_singlefile.adoc
++++ b/doc/modules/cassandra/pages/developing/cql/cql_singlefile.adoc
+@@ -595,7 +595,7 @@ should be checked during reads to detect bit rot and prevent the propagation of
+ to other replicas. The default value is 1 to apply a checksum every time a data chunk is read.
+ Set to 0 to disable checksum checking and to 0.5 for instance to check every other read.
+ 
+-This applies to compressed and, since Cassandra 7.0, to uncompressed files. In uncompressed files a chunk is 64 KiB.
++This applies to compressed and, since Cassandra 7.0, to uncompressed files. In uncompressed files a chunk is 16 KiB, or 64 KiB if they were written by an earlier version.
+ |===
+ 
+ [[compactionOptions]]
+diff --git a/doc/modules/cassandra/pages/managing/operating/compression.adoc b/doc/modules/cassandra/pages/managing/operating/compression.adoc
+index 4ee394e13e..61701fe61d 100644
+--- a/doc/modules/cassandra/pages/managing/operating/compression.adoc
++++ b/doc/modules/cassandra/pages/managing/operating/compression.adoc
+@@ -363,10 +363,9 @@ into the desired compression strategy.
+ See https://issues.apache.org/jira/browse/CASSANDRA-15379[CASSANDRA-15379] for more
+ details.
+ * Checksums are verified for compressed and uncompressed tables. To do so,
+-a read of an uncompressed table has to read whole chunks of 64 KiB, while
+-compressed tables use chunks of `chunk_length_in_kb` (16 KiB by default).
+-Small random reads of data which is not in the page cache can therefore
+-be cheaper with compression, even with the `NoopCompressor`.
++a read of an uncompressed table has to read whole chunks of 16 KiB, or 64 KiB
++in SSTables written before Cassandra 7.0. `nodetool upgradesstables -a`
++rewrites them.
+ 
+ === Dictionary Compression Operational Considerations
+ 
+diff --git a/src/java/org/apache/cassandra/io/util/ChecksummedSequentialWriter.java b/src/java/org/apache/cassandra/io/util/ChecksummedSequentialWriter.java
+index 14500e1624..7b70c153f2 100644
+--- a/src/java/org/apache/cassandra/io/util/ChecksummedSequentialWriter.java
++++ b/src/java/org/apache/cassandra/io/util/ChecksummedSequentialWriter.java
+@@ -30,6 +30,13 @@ public class ChecksummedSequentialWriter extends SequentialWriter
+                                                                                           .bufferSize(8 * 1024)
+                                                                                           .build();
+ 
++    /**
++     * Each read has to load all data covered by a checksum. This is the default chunk length of compressed tables, too.
++     * Readers take the size from the header of the checksum file, so it may differ between files.
++     */
++    private static final int MAX_CHECKSUM_CHUNK_SIZE = 16 * 1024;
++
++    private final int checksumChunkSize;
+     private final SequentialWriter crcWriter;
+     private final ChecksumWriter crcMetadata;
+     private final Optional<File> digestFile;
+@@ -39,7 +46,8 @@ public class ChecksummedSequentialWriter extends SequentialWriter
+         super(file, option);
+         crcWriter = new SequentialWriter(crcPath, CRC_WRITER_OPTION);
+         crcMetadata = new ChecksumWriter(crcWriter);
+-        crcMetadata.writeChunkSize(buffer.capacity());
++        checksumChunkSize = Math.min(MAX_CHECKSUM_CHUNK_SIZE, buffer.capacity());
++        crcMetadata.writeChunkSize(checksumChunkSize);
+         this.digestFile = Optional.ofNullable(digestFile);
+     }
+ 
+@@ -48,8 +56,12 @@ public class ChecksummedSequentialWriter extends SequentialWriter
+     {
+         // The checksum must be added first, because flushing may trigger opening the file for reading
+         ByteBuffer toAppend = buffer.duplicate();
+-        toAppend.flip();
+-        crcMetadata.appendDirect(toAppend, false);
++        int length = buffer.position();
++        for (int start = 0; start < length; start += checksumChunkSize)
++        {
++            toAppend.limit(Math.min(length, start + checksumChunkSize)).position(start);
++            crcMetadata.appendDirect(toAppend, false);
++        }
+         super.flushData();
+     }
+ 
+@@ -77,8 +89,8 @@ public class ChecksummedSequentialWriter extends SequentialWriter
+             return;
+         }
+ 
+-        int chunkSize = buffer.capacity();
+-        ByteBuffer partialChunk = ByteBuffer.allocate((int) (target % chunkSize));
++        // go back to the start of a buffer, which is the start of a chunk as well
++        ByteBuffer partialChunk = ByteBuffer.allocate((int) (target % buffer.capacity()));
+         long chunkStart = target - partialChunk.capacity();
+         try
+         {
+@@ -96,7 +108,7 @@ public class ChecksummedSequentialWriter extends SequentialWriter
+ 
+         super.resetAndTruncate(new BufferedFileWriterMark(chunkStart));
+         // the first value in the file is the chunk size
+-        crcWriter.resetAndTruncate(new BufferedFileWriterMark((1 + chunkStart / chunkSize) * Integer.BYTES));
++        crcWriter.resetAndTruncate(new BufferedFileWriterMark((1 + chunkStart / checksumChunkSize) * Integer.BYTES));
+         buffer.put(partialChunk);
+     }
+ 
+diff --git a/test/unit/org/apache/cassandra/io/util/ChecksummedChunkReaderTest.java b/test/unit/org/apache/cassandra/io/util/ChecksummedChunkReaderTest.java
+index d485e01c7f..aa6c8d266f 100644
+--- a/test/unit/org/apache/cassandra/io/util/ChecksummedChunkReaderTest.java
++++ b/test/unit/org/apache/cassandra/io/util/ChecksummedChunkReaderTest.java
+@@ -119,7 +119,7 @@ public class ChecksummedChunkReaderTest
+                  FileHandle handle = open(file, checksums, DiskAccessMode.standard, null, 1.0))
+             {
+                 truncate(file.data, length);
+-                assertCorrupt(handle, 2 * CHUNK);
++                assertCorrupt(handle, 3 * CHUNK - 1);
+                 assertThat(read(handle, CHUNK, 10)).isEqualTo(Arrays.copyOfRange(content, CHUNK, CHUNK + 10));
+             }
+         }
+-- 
+2.54.0 (Apple Git-157)
+
