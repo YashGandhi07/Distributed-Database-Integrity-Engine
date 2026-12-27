@@ -1,0 +1,1421 @@
+{
+ "format": 1,
+ "parameters": {
+  "compression": [
+   "off",
+   "noop",
+   "lz4"
+  ],
+  "rounds": 5,
+  "rows": 600000,
+  "value_size": 500,
+  "threads": 16,
+  "seconds": 15,
+  "warmup": 10,
+  "evict_ms": 0,
+  "chunk_cache": false,
+  "disk_access_mode": "mmap_index_only"
+ },
+ "builds": {
+  "original": {
+   "cassandra_commit": "c2432d3e5ce6734d5fd0228838b1ee3db2dd5459",
+   "cassandra_branch": "trunk",
+   "uncommitted_source_changes": false,
+   "platform": "Linux-7.0.14-linuxkit-aarch64-with-glibc2.43",
+   "machine": "aarch64",
+   "python": "3.14.4",
+   "java": "openjdk version \"17.0.21.1\" 2026-11-17"
+  },
+  "patched-16k": {
+   "cassandra_commit": "af83d99fcef217a74b6c93e59163e80212a4275f",
+   "cassandra_branch": "CASSANDRA-12682-16k/trunk",
+   "uncommitted_source_changes": false,
+   "platform": "Linux-7.0.14-linuxkit-aarch64-with-glibc2.43",
+   "machine": "aarch64",
+   "python": "3.14.4",
+   "java": "openjdk version \"17.0.21.1\" 2026-11-17"
+  }
+ },
+ "rounds": [
+  {
+   "round": 1,
+   "label": "original",
+   "compression": "off",
+   "load_before": 2.17,
+   "result": {
+    "data_mb": 235.1487398147583,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 51834.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.6,
+     "p99_ms": 1.2,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 17.08045225800015,
+     "cpu_s": 43.0,
+     "rss_mb": 2586.90234375,
+     "disk_read_mb": 0.296875,
+     "disk_written_mb": 588.90625,
+     "cpu_us_per_op": 71.66666666666667
+    },
+    "compact": {
+     "seconds": 3.7816241269974853,
+     "cpu_s": 4.0,
+     "rss_mb": 2605.6640625,
+     "disk_read_mb": 5.078125,
+     "disk_written_mb": 242.6484375
+    },
+    "read": {
+     "ops_per_second": 65351.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.7,
+     "partitions": 993701.0,
+     "errors": 0.0,
+     "seconds": 20.899511925999832,
+     "cpu_s": 49.0,
+     "rss_mb": 2646.71484375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.421875,
+     "cpu_us_per_op": 49.31060751674799,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 1,
+   "label": "patched-16k",
+   "compression": "off",
+   "load_before": 7.42,
+   "result": {
+    "data_mb": 235.1250982284546,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 57384.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 1.2,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 16.238413965998916,
+     "cpu_s": 35.0,
+     "rss_mb": 2616.76171875,
+     "disk_read_mb": 0.05859375,
+     "disk_written_mb": 591.7109375,
+     "cpu_us_per_op": 58.333333333333336
+    },
+    "compact": {
+     "seconds": 3.7209282939984405,
+     "cpu_s": 2.0,
+     "rss_mb": 2630.73828125,
+     "disk_read_mb": 103.6171875,
+     "disk_written_mb": 242.671875
+    },
+    "read": {
+     "ops_per_second": 67354.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.6,
+     "partitions": 1040045.0,
+     "errors": 0.0,
+     "seconds": 20.704198092000297,
+     "cpu_s": 50.0,
+     "rss_mb": 2651.98046875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.4140625,
+     "cpu_us_per_op": 48.07484291545077,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 1,
+   "label": "original",
+   "compression": "noop",
+   "load_before": 10.35,
+   "result": {
+    "data_mb": 235.18344497680664,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 62881.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.1,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.16937908899854,
+     "cpu_s": 35.0,
+     "rss_mb": 2635.26953125,
+     "disk_read_mb": 0.0703125,
+     "disk_written_mb": 588.2421875,
+     "cpu_us_per_op": 58.333333333333336
+    },
+    "compact": {
+     "seconds": 3.791108544002782,
+     "cpu_s": 3.0,
+     "rss_mb": 2638.140625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.8671875
+    },
+    "read": {
+     "ops_per_second": 58316.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 0.9,
+     "partitions": 908309.0,
+     "errors": 0.0,
+     "seconds": 20.88497851000284,
+     "cpu_s": 52.0,
+     "rss_mb": 2656.84765625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.984375,
+     "cpu_us_per_op": 57.2492400713854,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 1,
+   "label": "patched-16k",
+   "compression": "noop",
+   "load_before": 10.94,
+   "result": {
+    "data_mb": 235.1848554611206,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 62538.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.1,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.019587298997067,
+     "cpu_s": 34.0,
+     "rss_mb": 2616.69140625,
+     "disk_read_mb": 0.0703125,
+     "disk_written_mb": 587.5,
+     "cpu_us_per_op": 56.666666666666664
+    },
+    "compact": {
+     "seconds": 3.772885418999067,
+     "cpu_s": 3.0,
+     "rss_mb": 2619.703125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.87890625
+    },
+    "read": {
+     "ops_per_second": 65441.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.6,
+     "partitions": 1011319.0,
+     "errors": 0.0,
+     "seconds": 20.80061763499907,
+     "cpu_s": 51.0,
+     "rss_mb": 2654.76953125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 1.0859375,
+     "cpu_us_per_op": 50.42919197602339,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 1,
+   "label": "original",
+   "compression": "lz4",
+   "load_before": 11.87,
+   "result": {
+    "data_mb": 232.8268175125122,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 57510.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 1.4,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 16.477500924000196,
+     "cpu_s": 36.0,
+     "rss_mb": 2626.19140625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 589.91015625,
+     "cpu_us_per_op": 60.0
+    },
+    "compact": {
+     "seconds": 3.693857794001815,
+     "cpu_s": 2.0,
+     "rss_mb": 2631.0234375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 240.515625
+    },
+    "read": {
+     "ops_per_second": 54674.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 0.9,
+     "partitions": 851983.0,
+     "errors": 0.0,
+     "seconds": 21.117247092999605,
+     "cpu_s": 54.0,
+     "rss_mb": 2652.27734375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.31640625,
+     "cpu_us_per_op": 63.381546345408296,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 1,
+   "label": "patched-16k",
+   "compression": "lz4",
+   "load_before": 12.77,
+   "result": {
+    "data_mb": 232.8364028930664,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 63957.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.1,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.086083632002556,
+     "cpu_s": 34.0,
+     "rss_mb": 2612.01953125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 585.4609375,
+     "cpu_us_per_op": 56.666666666666664
+    },
+    "compact": {
+     "seconds": 3.731837376999465,
+     "cpu_s": 3.0,
+     "rss_mb": 2621.07421875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 240.53515625
+    },
+    "read": {
+     "ops_per_second": 68884.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.6,
+     "partitions": 1043428.0,
+     "errors": 0.0,
+     "seconds": 20.74886721800067,
+     "cpu_s": 50.0,
+     "rss_mb": 2663.96484375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.46875,
+     "cpu_us_per_op": 47.918974763951134,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 2,
+   "label": "patched-16k",
+   "compression": "off",
+   "load_before": 10.9,
+   "result": {
+    "data_mb": 235.12268447875977,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 67608.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.0,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 14.809141839999938,
+     "cpu_s": 32.0,
+     "rss_mb": 2624.6484375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 587.7734375,
+     "cpu_us_per_op": 53.333333333333336
+    },
+    "compact": {
+     "seconds": 3.751055085002008,
+     "cpu_s": 3.0,
+     "rss_mb": 2639.55859375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.66796875
+    },
+    "read": {
+     "ops_per_second": 68116.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.5,
+     "partitions": 1064408.0,
+     "errors": 0.0,
+     "seconds": 20.745513675999973,
+     "cpu_s": 49.0,
+     "rss_mb": 2654.21875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.46875,
+     "cpu_us_per_op": 46.03497906817687,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 2,
+   "label": "original",
+   "compression": "off",
+   "load_before": 9.76,
+   "result": {
+    "data_mb": 235.12378597259521,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 67863.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.0,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 14.853933131998929,
+     "cpu_s": 33.0,
+     "rss_mb": 2621.875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 587.32421875,
+     "cpu_us_per_op": 55.0
+    },
+    "compact": {
+     "seconds": 3.76143620899893,
+     "cpu_s": 3.0,
+     "rss_mb": 2632.76953125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.62109375
+    },
+    "read": {
+     "ops_per_second": 66596.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.6,
+     "partitions": 1042739.0,
+     "errors": 0.0,
+     "seconds": 20.805280634001974,
+     "cpu_s": 47.0,
+     "rss_mb": 2665.97265625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.421875,
+     "cpu_us_per_op": 45.07359943379887,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 2,
+   "label": "patched-16k",
+   "compression": "noop",
+   "load_before": 10.34,
+   "result": {
+    "data_mb": 235.18443965911865,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 62104.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.0,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.10164658999929,
+     "cpu_s": 34.0,
+     "rss_mb": 2624.57421875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 587.5625,
+     "cpu_us_per_op": 56.666666666666664
+    },
+    "compact": {
+     "seconds": 3.7849412100003974,
+     "cpu_s": 3.0,
+     "rss_mb": 2631.58984375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.87109375
+    },
+    "read": {
+     "ops_per_second": 66520.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.6,
+     "partitions": 1004116.0,
+     "errors": 0.0,
+     "seconds": 20.86191046699969,
+     "cpu_s": 51.0,
+     "rss_mb": 2654.60546875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 1.1484375,
+     "cpu_us_per_op": 50.79094447255098,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 2,
+   "label": "original",
+   "compression": "noop",
+   "load_before": 10.19,
+   "result": {
+    "data_mb": 235.1902894973755,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 56688.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 1.6,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 16.467205257999012,
+     "cpu_s": 38.0,
+     "rss_mb": 2633.19921875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 589.30859375,
+     "cpu_us_per_op": 63.333333333333336
+    },
+    "compact": {
+     "seconds": 3.777032751000661,
+     "cpu_s": 4.0,
+     "rss_mb": 2636.12109375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.875
+    },
+    "read": {
+     "ops_per_second": 59542.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.8,
+     "partitions": 932664.0,
+     "errors": 0.0,
+     "seconds": 20.78843792599946,
+     "cpu_s": 50.0,
+     "rss_mb": 2653.30859375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 1.0,
+     "cpu_us_per_op": 53.609874510005746,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 2,
+   "label": "patched-16k",
+   "compression": "lz4",
+   "load_before": 10.08,
+   "result": {
+    "data_mb": 232.8235321044922,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 60702.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.2,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.630036299000494,
+     "cpu_s": 35.0,
+     "rss_mb": 2621.453125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 585.796875,
+     "cpu_us_per_op": 58.333333333333336
+    },
+    "compact": {
+     "seconds": 3.78620629299985,
+     "cpu_s": 3.0,
+     "rss_mb": 2632.375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 240.5234375
+    },
+    "read": {
+     "ops_per_second": 51635.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.6,
+     "p99_ms": 1.3,
+     "partitions": 784797.0,
+     "errors": 0.0,
+     "seconds": 21.168974884996715,
+     "cpu_s": 51.0,
+     "rss_mb": 2647.046875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.3203125,
+     "cpu_us_per_op": 64.98495789356993,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 2,
+   "label": "original",
+   "compression": "lz4",
+   "load_before": 10.98,
+   "result": {
+    "data_mb": 232.81506729125977,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 50688.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.6,
+     "p99_ms": 1.7,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 17.570056550001027,
+     "cpu_s": 43.0,
+     "rss_mb": 2624.2890625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 587.4453125,
+     "cpu_us_per_op": 71.66666666666667
+    },
+    "compact": {
+     "seconds": 3.834800960998109,
+     "cpu_s": 4.0,
+     "rss_mb": 2635.01171875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 240.5078125
+    },
+    "read": {
+     "ops_per_second": 51563.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.6,
+     "p99_ms": 1.3,
+     "partitions": 800869.0,
+     "errors": 0.0,
+     "seconds": 21.061903384001198,
+     "cpu_s": 52.0,
+     "rss_mb": 2656.30078125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.37109375,
+     "cpu_us_per_op": 64.92947036281838,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 3,
+   "label": "original",
+   "compression": "off",
+   "load_before": 12.45,
+   "result": {
+    "data_mb": 235.12590312957764,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 58025.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.1,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.555310172996542,
+     "cpu_s": 36.0,
+     "rss_mb": 2623.921875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 587.98828125,
+     "cpu_us_per_op": 60.0
+    },
+    "compact": {
+     "seconds": 3.7909102939993318,
+     "cpu_s": 3.0,
+     "rss_mb": 2632.83984375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.62109375
+    },
+    "read": {
+     "ops_per_second": 68177.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.6,
+     "partitions": 1042805.0,
+     "errors": 0.0,
+     "seconds": 20.799439050999354,
+     "cpu_s": 47.0,
+     "rss_mb": 2657.60546875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.42578125,
+     "cpu_us_per_op": 45.070746688019334,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 3,
+   "label": "patched-16k",
+   "compression": "off",
+   "load_before": 11.12,
+   "result": {
+    "data_mb": 235.12937450408936,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 59274.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.1,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.294272006998654,
+     "cpu_s": 34.0,
+     "rss_mb": 2635.24609375,
+     "disk_read_mb": 0.00390625,
+     "disk_written_mb": 587.31640625,
+     "cpu_us_per_op": 56.666666666666664
+    },
+    "compact": {
+     "seconds": 3.766380877001211,
+     "cpu_s": 3.0,
+     "rss_mb": 2646.515625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.67578125
+    },
+    "read": {
+     "ops_per_second": 59975.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.8,
+     "partitions": 958037.0,
+     "errors": 0.0,
+     "seconds": 20.77436180100267,
+     "cpu_s": 50.0,
+     "rss_mb": 2665.24609375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.421875,
+     "cpu_us_per_op": 52.19005111493606,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 3,
+   "label": "original",
+   "compression": "noop",
+   "load_before": 11.5,
+   "result": {
+    "data_mb": 235.19182109832764,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 63453.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.2,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.462618548997852,
+     "cpu_s": 36.0,
+     "rss_mb": 2618.078125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 587.99609375,
+     "cpu_us_per_op": 60.0
+    },
+    "compact": {
+     "seconds": 3.743256169000233,
+     "cpu_s": 3.0,
+     "rss_mb": 2634.91796875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.875
+    },
+    "read": {
+     "ops_per_second": 68308.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.6,
+     "partitions": 1041739.0,
+     "errors": 0.0,
+     "seconds": 20.728293926000333,
+     "cpu_s": 50.0,
+     "rss_mb": 2651.63671875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 1.26171875,
+     "cpu_us_per_op": 47.996667111435784,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 3,
+   "label": "patched-16k",
+   "compression": "noop",
+   "load_before": 11.21,
+   "result": {
+    "data_mb": 235.1783037185669,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 65979.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.1,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 14.937562840001192,
+     "cpu_s": 33.0,
+     "rss_mb": 2609.53515625,
+     "disk_read_mb": 0.00390625,
+     "disk_written_mb": 587.73046875,
+     "cpu_us_per_op": 55.0
+    },
+    "compact": {
+     "seconds": 3.757449751999957,
+     "cpu_s": 2.0,
+     "rss_mb": 2614.4140625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.8671875
+    },
+    "read": {
+     "ops_per_second": 63957.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.6,
+     "partitions": 1017587.0,
+     "errors": 0.0,
+     "seconds": 20.797867133998807,
+     "cpu_s": 49.0,
+     "rss_mb": 2643.56640625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 1.1015625,
+     "cpu_us_per_op": 48.15313088708877,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 3,
+   "label": "original",
+   "compression": "lz4",
+   "load_before": 11.64,
+   "result": {
+    "data_mb": 232.83220195770264,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 60007.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.1,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.13752459099851,
+     "cpu_s": 33.0,
+     "rss_mb": 2622.32421875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 585.7265625,
+     "cpu_us_per_op": 55.0
+    },
+    "compact": {
+     "seconds": 3.7424709590013663,
+     "cpu_s": 3.0,
+     "rss_mb": 2635.2890625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 240.5234375
+    },
+    "read": {
+     "ops_per_second": 65180.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.6,
+     "partitions": 1031256.0,
+     "errors": 0.0,
+     "seconds": 20.859706092000124,
+     "cpu_s": 50.0,
+     "rss_mb": 2649.69921875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.421875,
+     "cpu_us_per_op": 48.48456639282583,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 3,
+   "label": "patched-16k",
+   "compression": "lz4",
+   "load_before": 12.26,
+   "result": {
+    "data_mb": 232.83324813842773,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 61564.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.1,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.003615215999162,
+     "cpu_s": 34.0,
+     "rss_mb": 2618.8984375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 585.40625,
+     "cpu_us_per_op": 56.666666666666664
+    },
+    "compact": {
+     "seconds": 3.714804751001793,
+     "cpu_s": 3.0,
+     "rss_mb": 2631.85546875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 240.53515625
+    },
+    "read": {
+     "ops_per_second": 62861.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.7,
+     "partitions": 977532.0,
+     "errors": 0.0,
+     "seconds": 20.8692860930023,
+     "cpu_s": 52.0,
+     "rss_mb": 2648.03125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.42578125,
+     "cpu_us_per_op": 53.195189518092505,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 4,
+   "label": "patched-16k",
+   "compression": "off",
+   "load_before": 12.11,
+   "result": {
+    "data_mb": 235.14979457855225,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 55276.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 1.5,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 16.774270550002257,
+     "cpu_s": 41.0,
+     "rss_mb": 2616.6953125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 588.4453125,
+     "cpu_us_per_op": 68.33333333333333
+    },
+    "compact": {
+     "seconds": 3.8423745010004495,
+     "cpu_s": 4.0,
+     "rss_mb": 2619.5625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.6953125
+    },
+    "read": {
+     "ops_per_second": 61506.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 0.8,
+     "partitions": 949507.0,
+     "errors": 0.0,
+     "seconds": 20.95448396700158,
+     "cpu_s": 50.0,
+     "rss_mb": 2649.17578125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.42578125,
+     "cpu_us_per_op": 52.65890614813792,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 4,
+   "label": "original",
+   "compression": "off",
+   "load_before": 10.56,
+   "result": {
+    "data_mb": 235.14048957824707,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 59228.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 1.3,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 16.164652130999457,
+     "cpu_s": 38.0,
+     "rss_mb": 2633.90625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 587.60546875,
+     "cpu_us_per_op": 63.333333333333336
+    },
+    "compact": {
+     "seconds": 3.785149168998032,
+     "cpu_s": 3.0,
+     "rss_mb": 2636.765625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.63671875
+    },
+    "read": {
+     "ops_per_second": 58053.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 0.9,
+     "partitions": 894882.0,
+     "errors": 0.0,
+     "seconds": 20.921243342996604,
+     "cpu_s": 48.0,
+     "rss_mb": 2647.36328125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.37109375,
+     "cpu_us_per_op": 53.638356788939774,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 4,
+   "label": "patched-16k",
+   "compression": "noop",
+   "load_before": 11.86,
+   "result": {
+    "data_mb": 235.1946210861206,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 62008.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.2,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.723610424000071,
+     "cpu_s": 37.0,
+     "rss_mb": 2628.16015625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 587.609375,
+     "cpu_us_per_op": 61.66666666666667
+    },
+    "compact": {
+     "seconds": 3.7971407520017237,
+     "cpu_s": 2.0,
+     "rss_mb": 2631.07421875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.88671875
+    },
+    "read": {
+     "ops_per_second": 56385.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 1.0,
+     "partitions": 887320.0,
+     "errors": 0.0,
+     "seconds": 20.94238738399872,
+     "cpu_s": 52.0,
+     "rss_mb": 2654.2578125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 1.0,
+     "cpu_us_per_op": 58.60343506288599,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 4,
+   "label": "original",
+   "compression": "noop",
+   "load_before": 11.75,
+   "result": {
+    "data_mb": 235.19562435150146,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 53833.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 1.4,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 16.40623767299985,
+     "cpu_s": 39.0,
+     "rss_mb": 2631.4296875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 588.4296875,
+     "cpu_us_per_op": 65.0
+    },
+    "compact": {
+     "seconds": 3.8796221269985836,
+     "cpu_s": 3.0,
+     "rss_mb": 2634.3515625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.8828125
+    },
+    "read": {
+     "ops_per_second": 60300.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 0.9,
+     "partitions": 932460.0,
+     "errors": 0.0,
+     "seconds": 20.978277759000775,
+     "cpu_s": 52.0,
+     "rss_mb": 2651.20703125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 1.05078125,
+     "cpu_us_per_op": 55.76646719430324,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 4,
+   "label": "patched-16k",
+   "compression": "lz4",
+   "load_before": 11.57,
+   "result": {
+    "data_mb": 232.82199478149414,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 56556.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 1.3,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 16.62039808999907,
+     "cpu_s": 39.0,
+     "rss_mb": 2628.1171875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 585.734375,
+     "cpu_us_per_op": 65.0
+    },
+    "compact": {
+     "seconds": 3.780659834999824,
+     "cpu_s": 4.0,
+     "rss_mb": 2635.04296875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 240.515625
+    },
+    "read": {
+     "ops_per_second": 60421.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.8,
+     "partitions": 958504.0,
+     "errors": 0.0,
+     "seconds": 20.857915716998832,
+     "cpu_s": 50.0,
+     "rss_mb": 2650.1328125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.37109375,
+     "cpu_us_per_op": 52.16462320449367,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 4,
+   "label": "original",
+   "compression": "lz4",
+   "load_before": 11.15,
+   "result": {
+    "data_mb": 232.83132648468018,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 61953.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.1,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.268998382001882,
+     "cpu_s": 35.0,
+     "rss_mb": 2616.90234375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 585.296875,
+     "cpu_us_per_op": 58.333333333333336
+    },
+    "compact": {
+     "seconds": 3.7548855439999897,
+     "cpu_s": 5.0,
+     "rss_mb": 2619.7890625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 240.51953125
+    },
+    "read": {
+     "ops_per_second": 58325.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 0.8,
+     "partitions": 932536.0,
+     "errors": 0.0,
+     "seconds": 20.92504351000025,
+     "cpu_s": 52.0,
+     "rss_mb": 2660.48828125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.375,
+     "cpu_us_per_op": 55.76192232793158,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 5,
+   "label": "original",
+   "compression": "off",
+   "load_before": 11.34,
+   "result": {
+    "data_mb": 235.1506586074829,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 52599.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 1.7,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 16.879239174999384,
+     "cpu_s": 40.0,
+     "rss_mb": 2634.20703125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 587.7109375,
+     "cpu_us_per_op": 66.66666666666667
+    },
+    "compact": {
+     "seconds": 3.808585876999132,
+     "cpu_s": 3.0,
+     "rss_mb": 2642.10546875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.64453125
+    },
+    "read": {
+     "ops_per_second": 64211.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.7,
+     "partitions": 1013791.0,
+     "errors": 0.0,
+     "seconds": 20.96918263400221,
+     "cpu_s": 49.0,
+     "rss_mb": 2653.47265625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.42578125,
+     "cpu_us_per_op": 48.33343361698812,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 5,
+   "label": "patched-16k",
+   "compression": "off",
+   "load_before": 10.96,
+   "result": {
+    "data_mb": 235.12572860717773,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 59151.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.1,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.399434757000563,
+     "cpu_s": 35.0,
+     "rss_mb": 2614.77734375,
+     "disk_read_mb": 0.0078125,
+     "disk_written_mb": 587.92578125,
+     "cpu_us_per_op": 58.333333333333336
+    },
+    "compact": {
+     "seconds": 3.7996639190023416,
+     "cpu_s": 4.0,
+     "rss_mb": 2625.78515625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.67578125
+    },
+    "read": {
+     "ops_per_second": 60224.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 0.8,
+     "partitions": 936642.0,
+     "errors": 0.0,
+     "seconds": 20.839705718000914,
+     "cpu_s": 51.0,
+     "rss_mb": 2650.62109375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.375,
+     "cpu_us_per_op": 54.44983248669182,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 5,
+   "label": "original",
+   "compression": "noop",
+   "load_before": 11.43,
+   "result": {
+    "data_mb": 235.1858835220337,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 60006.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.3,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.894069298999966,
+     "cpu_s": 37.0,
+     "rss_mb": 2618.08203125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 587.56640625,
+     "cpu_us_per_op": 61.66666666666667
+    },
+    "compact": {
+     "seconds": 3.8247367510011827,
+     "cpu_s": 4.0,
+     "rss_mb": 2623.05859375,
+     "disk_read_mb": 23.1875,
+     "disk_written_mb": 242.87109375
+    },
+    "read": {
+     "ops_per_second": 60303.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.8,
+     "partitions": 939463.0,
+     "errors": 0.0,
+     "seconds": 21.043609301999822,
+     "cpu_s": 51.0,
+     "rss_mb": 2647.54296875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 1.10546875,
+     "cpu_us_per_op": 54.28633165968218,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 5,
+   "label": "patched-16k",
+   "compression": "noop",
+   "load_before": 11.47,
+   "result": {
+    "data_mb": 235.19606971740723,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 56802.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.3,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.858876133002923,
+     "cpu_s": 37.0,
+     "rss_mb": 2641.16796875,
+     "disk_read_mb": 0.00390625,
+     "disk_written_mb": 587.53515625,
+     "cpu_us_per_op": 61.66666666666667
+    },
+    "compact": {
+     "seconds": 3.855357209999056,
+     "cpu_s": 4.0,
+     "rss_mb": 2643.125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 242.88671875
+    },
+    "read": {
+     "ops_per_second": 64663.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 0.7,
+     "partitions": 973212.0,
+     "errors": 0.0,
+     "seconds": 20.912011383999925,
+     "cpu_s": 51.0,
+     "rss_mb": 2656.2265625,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 1.05078125,
+     "cpu_us_per_op": 52.403792801568414,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 5,
+   "label": "original",
+   "compression": "lz4",
+   "load_before": 11.04,
+   "result": {
+    "data_mb": 232.81984615325928,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 60463.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.4,
+     "p99_ms": 1.2,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.829391090999707,
+     "cpu_s": 37.0,
+     "rss_mb": 2643.6796875,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 585.4296875,
+     "cpu_us_per_op": 61.66666666666667
+    },
+    "compact": {
+     "seconds": 3.703784250999888,
+     "cpu_s": 3.0,
+     "rss_mb": 2646.55859375,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 240.5078125
+    },
+    "read": {
+     "ops_per_second": 57559.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 0.8,
+     "partitions": 916877.0,
+     "errors": 0.0,
+     "seconds": 20.910920635000366,
+     "cpu_s": 51.0,
+     "rss_mb": 2657.5703125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.42578125,
+     "cpu_us_per_op": 55.62360054838326,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  },
+  {
+   "round": 5,
+   "label": "patched-16k",
+   "compression": "lz4",
+   "load_before": 11.62,
+   "result": {
+    "data_mb": 232.8367156982422,
+    "checksums_ok": true,
+    "write": {
+     "ops_per_second": 57644.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 1.2,
+     "partitions": 600000.0,
+     "errors": 0.0,
+     "seconds": 15.891789714998595,
+     "cpu_s": 37.0,
+     "rss_mb": 2624.0078125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 585.97265625,
+     "cpu_us_per_op": 61.66666666666667
+    },
+    "compact": {
+     "seconds": 3.7352181269998255,
+     "cpu_s": 4.0,
+     "rss_mb": 2631.03125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 240.53515625
+    },
+    "read": {
+     "ops_per_second": 57766.0,
+     "p50_ms": 0.2,
+     "p95_ms": 0.5,
+     "p99_ms": 0.9,
+     "partitions": 898192.0,
+     "errors": 0.0,
+     "seconds": 20.96191913399889,
+     "cpu_s": 50.0,
+     "rss_mb": 2653.6328125,
+     "disk_read_mb": 0.0,
+     "disk_written_mb": 0.3671875,
+     "cpu_us_per_op": 55.667385147050965,
+     "disk_read_kb_per_op": 0.0
+    }
+   }
+  }
+ ]
+}

@@ -1,8 +1,10 @@
 import json
+import time
+from pathlib import Path
 
 import pytest
 
-from integritycore import cli, experiments, report
+from integritycore import bench, cli, experiments, report
 from tests.conftest import write_uncompressed
 
 READS = {"correct": 5, "wrong": 0, "missing": 0, "failed": 0, "errors": {}}
@@ -50,3 +52,39 @@ def test_verify_exit_status(tmp_path, capsys):
 
 def test_unbuilt_source_is_reported(tmp_path):
     assert cli.main(["run", "compaction", "--source", str(tmp_path), "--out", str(tmp_path)]) == 2
+
+
+def test_report_of_the_committed_evidence(capsys):
+    records = sorted(map(str, Path("evidence/runs").glob("*.json")))
+    assert cli.main(["report", *records]) == 0
+    output = capsys.readouterr().out
+    assert "| original | propagation |" in output and "| off | read | cpu_us_per_op |" in output
+
+
+STRESS = """
+Results:
+Op rate                   :   38,805 op/s  [insert: 38,805 op/s]
+Partition rate            :   38,805 pk/s  [insert: 38,805 pk/s]
+Latency mean              :    0.4 ms [insert: 0.4 ms]
+Latency median            :    0.3 ms [insert: 0.3 ms]
+Latency 95th percentile   :    0.6 ms [insert: 0.6 ms]
+Latency 99th percentile   :    0.8 ms [insert: 0.8 ms]
+Total partitions          :    300,000 [insert: 300,000]
+Total errors              :          0 [insert: 0]
+"""
+
+
+def test_parse_stress():
+    assert bench.parse_stress(STRESS) == {"ops_per_second": 38805, "p50_ms": .3, "p95_ms": .6, "p99_ms": .8, "partitions": 300000, "errors": 0}
+    with pytest.raises(RuntimeError):
+        bench.parse_stress("Latency median : 0.3 ms")
+
+
+def test_usage_measures_this_process():
+    import os
+    before = bench.usage(os.getpid())
+    end = time.process_time() + 0.3
+    while time.process_time() < end:
+        pass
+    after = bench.usage(os.getpid())
+    assert 0.2 <= after["cpu_s"] - before["cpu_s"] < 2 and after["rss_mb"] > 5
