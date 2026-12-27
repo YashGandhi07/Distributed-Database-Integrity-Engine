@@ -12,7 +12,14 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import experiments, report, sstable
+from . import report, sstable
+
+try:
+    from . import bench, experiments
+except ModuleNotFoundError as e:  # checking files and servers needs no Cassandra driver; running clusters does
+    if e.name != "cassandra":
+        raise
+    bench = experiments = None
 
 
 def _parameters(function) -> dict:
@@ -36,10 +43,7 @@ def run_experiment(name: str, source: Path, label: str, params: dict, out: Path,
     return run
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="integritycore", description=__doc__)
-    commands = parser.add_subparsers(dest="command", required=True)
-
+def _add_cluster_commands(commands) -> None:
     run = commands.add_parser("run", help="run an experiment on a new local cluster")
     names = run.add_subparsers(dest="experiment", required=True)
     for name, function in experiments.EXPERIMENTS.items():
@@ -71,6 +75,17 @@ def main(argv: list[str] | None = None) -> int:
     compat.add_argument("--label", default="run")
     compat.add_argument("--seed", type=int, default=1)
     compat.add_argument("--out", type=Path, default=Path("runs"))
+
+    bench.add_arguments(commands.add_parser("bench", help="compare read and write performance of builds"))
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="integritycore", description=__doc__,
+                                     epilog=None if experiments else "Install integritycore[cluster] for run, replay, compatibility and bench.")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    if experiments:
+        _add_cluster_commands(commands)
 
     verify = commands.add_parser("verify", help="check the checksums of SSTables without Cassandra (read-only)")
     verify.add_argument("paths", type=Path, nargs="+", help="Data.db files or directories")
@@ -107,9 +122,13 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"CORRUPT {r.data_file}: chunks at {r.bad_chunks[:10]}, digest ok: {r.digest_ok}, error: {r.error}")
             print(f"{len(files)} SSTables, {len(bad)} corrupt")
             return 1 if bad else 0
-        records = [json.loads(p.read_text()) for p in args.records]
-        print(report.markdown(records))
-        return 0
+        if args.command == "report":
+            records = [json.loads(p.read_text()) for p in args.records]
+            print(report.markdown([r for r in records if "experiment" in r]))
+            for r in (r for r in records if "rounds" in r):  # benchmarks
+                print(f"{r['parameters']}\n\n{report.benchmark(r['rounds'])}")
+            return 0
+        return bench.main(args)
     except (RuntimeError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
