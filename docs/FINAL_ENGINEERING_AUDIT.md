@@ -48,7 +48,7 @@ The patch was applied with `git am` to a clean checkout of `c2432d3e5ce6`; the r
 | Patch, tests | 8 files, 871 lines added, 3 removed |
 | Toolkit with tests and scripts | 1,875 lines |
 | Repeated code (jscpd) | 0% |
-| Complexity (radon) | five functions of 15 or more; the highest is the command line's `main`, 34, one branch per command |
+| Complexity (radon) | average 2.8; the highest is `cloud.verify`, 15. The former command line `main` (34), `verdict` (24) and the report were split; all 70 stored records give the same text and checks as before |
 | Coverage of the unit tests | 53%. Faults, file checks, reports and the connector 91 to 97%; clusters, experiments and benchmarks 15 to 43%, because they need real Cassandra processes and are exercised by the recorded runs instead |
 
 The checkstyle rules of Cassandra pass on the patched tree.

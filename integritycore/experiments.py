@@ -362,34 +362,44 @@ EXPERIMENTS = {f.__name__.replace("_", "-"): f for f in (propagation, compaction
 CLUSTER_SIZE = {"compaction": 1, "random-faults": 1}
 
 
-def verdict(name: str, r: dict) -> dict[str, bool]:
-    """The integrity properties an experiment checks. A failed read is acceptable, a wrong answer never is."""
-    if name == "propagation":
-        return {"no wrong data returned": r["reads"]["wrong"] == 0,
-                "nothing lost": r["reads"]["missing"] == 0,
-                "healthy replicas not overwritten": all(d["corrupt_values"] == 0 for d in r["disks"] if d["node"] != 1)}
-    if name == "streaming":
-        return {"no wrong data returned": r["reads"]["wrong"] == 0,
-                "other replicas not overwritten": all(d["corrupt_values"] == 0 for d in r["disks"] if d["node"] != 2)}
-    if name == "compaction":
-        return {"corruption stays detectable": all(d["corrupt_values_with_valid_checksums"] == 0 for d in r["disks"])}
-    if name == "random-faults":
-        clean = [r["reads_before_any_fault"], r["reads_after_undo"]]
-        return {"no wrong data returned": all(o["reads"]["wrong"] == 0 for o in r["rounds"]),
-                "nothing silently missing": all(o["reads"]["missing"] == 0 for o in r["rounds"]),
-                "no false alarm on intact data": all(c["wrong"] + c["missing"] + c["failed"] == 0 for c in clean)}
-    if name == "recovery":
-        return {"no wrong data returned": all(c["reads_while_damaged"]["wrong"] == 0 for c in r["cycles"]),
-                "all data back after recovery": all(set(k for k in ("wrong", "missing", "failed")
-                                                        if c["reads_after_recovery"][k]) == set() for c in r["cycles"]),
-                "all checksums valid after recovery": all(not c["files_failing_checksums"] for c in r["cycles"])}
-    if name == "compatibility":
-        return {"old files are readable": r["reads_intact"]["correct"] == sum(v for k, v in r["reads_intact"].items() if k != "errors"),
-                "no wrong data returned": r["reads_damaged"]["wrong"] == 0}
-    if name == "chaos":
-        return {"no wrong data returned": r["counts"].get("reads_wrong", 0) == 0,
-                "requests were served": r["counts"].get("reads_correct", 0) > 0 and r["counts"].get("writes_ok", 0) > 0}
-    raise KeyError(name)
+def _no_copies(r: dict, damaged_node: int) -> bool:
+    return all(d["corrupt_values"] == 0 for d in r["disks"] if d["node"] != damaged_node)
+
+
+def _complete(reads: dict) -> bool:
+    return reads["wrong"] + reads["missing"] + reads["failed"] == 0
+
+
+# The integrity properties each experiment checks. A failed read is acceptable, a wrong answer never is.
+CHECKS = {
+    "propagation": {
+        "no wrong data returned": lambda r: r["reads"]["wrong"] == 0,
+        "nothing lost": lambda r: r["reads"]["missing"] == 0,
+        "healthy replicas not overwritten": lambda r: _no_copies(r, 1)},
+    "streaming": {
+        "no wrong data returned": lambda r: r["reads"]["wrong"] == 0,
+        "other replicas not overwritten": lambda r: _no_copies(r, 2)},
+    "compaction": {
+        "corruption stays detectable": lambda r: all(d["corrupt_values_with_valid_checksums"] == 0 for d in r["disks"])},
+    "random-faults": {
+        "no wrong data returned": lambda r: all(o["reads"]["wrong"] == 0 for o in r["rounds"]),
+        "nothing silently missing": lambda r: all(o["reads"]["missing"] == 0 for o in r["rounds"]),
+        "no false alarm on intact data": lambda r: _complete(r["reads_before_any_fault"]) and _complete(r["reads_after_undo"])},
+    "recovery": {
+        "no wrong data returned": lambda r: all(c["reads_while_damaged"]["wrong"] == 0 for c in r["cycles"]),
+        "all data back after recovery": lambda r: all(_complete(c["reads_after_recovery"]) for c in r["cycles"]),
+        "all checksums valid after recovery": lambda r: all(not c["files_failing_checksums"] for c in r["cycles"])},
+    "compatibility": {
+        "old files are readable": lambda r: _complete(r["reads_intact"]),
+        "no wrong data returned": lambda r: r["reads_damaged"]["wrong"] == 0},
+    "chaos": {
+        "no wrong data returned": lambda r: r["counts"].get("reads_wrong", 0) == 0,
+        "requests were served": lambda r: r["counts"].get("reads_correct", 0) > 0 and r["counts"].get("writes_ok", 0) > 0},
+}
+
+
+def verdict(name: str, result: dict) -> dict[str, bool]:
+    return {what: check(result) for what, check in CHECKS[name].items()}
 
 
 def new_cluster(name: str, source: Path, root: Path, port_offset: int = 0) -> Cluster:
