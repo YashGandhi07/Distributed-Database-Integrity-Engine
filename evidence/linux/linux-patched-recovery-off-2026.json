@@ -1,0 +1,171 @@
+{
+ "format": 1,
+ "experiment": "recovery",
+ "label": "linux-patched",
+ "parameters": {
+  "seed": 2026,
+  "compression": "off",
+  "keys": 1500,
+  "cycles": 5
+ },
+ "time": "2026-12-26T23:12:58+00:00",
+ "seconds": 71.3,
+ "environment": {
+  "cassandra_commit": "af83d99fcef217a74b6c93e59163e80212a4275f",
+  "cassandra_branch": "CASSANDRA-12682-16k/trunk",
+  "uncommitted_source_changes": false,
+  "platform": "Linux-7.0.14-linuxkit-aarch64-with-glibc2.43",
+  "machine": "aarch64",
+  "python": "3.14.4",
+  "java": "openjdk version \"17.0.21.1\" 2026-11-17"
+ },
+ "checks": {
+  "no wrong data returned": true,
+  "all data back after recovery": true,
+  "all checksums valid after recovery": true
+ },
+ "result": {
+  "cycles": [
+   {
+    "node": 2,
+    "fault_offset": 262144,
+    "reads_while_damaged": {
+     "correct": 1424,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 76,
+     "errors": {
+      "ReadFailure": 76
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [
+     "pa-1-big-Data.db"
+    ],
+    "scrub_ok": true,
+    "repair_ok": true,
+    "seconds_to_recover": 11.3,
+    "reads_after_recovery": {
+     "correct": 1500,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   },
+   {
+    "node": 2,
+    "fault_offset": 172032,
+    "reads_while_damaged": {
+     "correct": 1424,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 76,
+     "errors": {
+      "ReadFailure": 76
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [
+     "pa-2-big-Data.db"
+    ],
+    "scrub_ok": true,
+    "repair_ok": true,
+    "seconds_to_recover": 10.6,
+    "reads_after_recovery": {
+     "correct": 1500,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   },
+   {
+    "node": 2,
+    "fault_offset": 40960,
+    "reads_while_damaged": {
+     "correct": 1424,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 76,
+     "errors": {
+      "ReadFailure": 76
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [
+     "pa-12-big-Data.db"
+    ],
+    "scrub_ok": true,
+    "repair_ok": true,
+    "seconds_to_recover": 10.4,
+    "reads_after_recovery": {
+     "correct": 1500,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   },
+   {
+    "node": 2,
+    "fault_offset": 188416,
+    "reads_while_damaged": {
+     "correct": 1424,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 76,
+     "errors": {
+      "ReadFailure": 76
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [
+     "pa-13-big-Data.db"
+    ],
+    "scrub_ok": true,
+    "repair_ok": true,
+    "seconds_to_recover": 10.3,
+    "reads_after_recovery": {
+     "correct": 1500,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   },
+   {
+    "node": 3,
+    "fault_offset": 163840,
+    "reads_while_damaged": {
+     "correct": 1424,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 76,
+     "errors": {
+      "ReadFailure": 76
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [
+     "pa-5-big-Data.db"
+    ],
+    "scrub_ok": true,
+    "repair_ok": false,
+    "seconds_to_recover": 10.6,
+    "reads_after_recovery": {
+     "correct": 1500,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   }
+  ]
+ }
+}

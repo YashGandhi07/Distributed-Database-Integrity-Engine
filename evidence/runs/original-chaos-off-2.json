@@ -1,0 +1,237 @@
+{
+ "format": 1,
+ "experiment": "chaos",
+ "label": "original",
+ "parameters": {
+  "seed": 2,
+  "compression": "off",
+  "keys": 5000,
+  "seconds": 70
+ },
+ "time": "2026-12-26T14:18:38+00:00",
+ "seconds": 98.8,
+ "environment": {
+  "cassandra_commit": "c2432d3e5ce6734d5fd0228838b1ee3db2dd5459",
+  "cassandra_branch": "trunk",
+  "uncommitted_source_changes": false,
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.7",
+  "java": "openjdk version \"17.0.20.1\" 2026-08-18"
+ },
+ "checks": {
+  "no wrong data returned": false,
+  "requests were served": true
+ },
+ "result": {
+  "counts": {
+   "reads_correct": 194963,
+   "writes_ok": 5251,
+   "reads_wrong": 109
+  },
+  "wrong_reads": [
+   {
+    "key": 2029,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00002029g0000:z0b5e4393e81f6fa6991e2ff6"
+   },
+   {
+    "key": 2029,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00002029g0000:z0b5e4393e81f6fa6991e2ff6"
+   },
+   {
+    "key": 1844,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00001844g0000:zd84c0cac6fa46f4c04a0c565"
+   },
+   {
+    "key": 1844,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00001844g0000:zd84c0cac6fa46f4c04a0c565"
+   },
+   {
+    "key": 1844,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00001844g0000:zd84c0cac6fa46f4c04a0c565"
+   },
+   {
+    "key": 2029,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00002029g0000:z0b5e4393e81f6fa6991e2ff6"
+   },
+   {
+    "key": 1730,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00001730g0000:z198968083c5b7bfad0495201"
+   },
+   {
+    "key": 949,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00000949g0000:z9b786bb874834902103fdc00"
+   },
+   {
+    "key": 949,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00000949g0000:z9b786bb874834902103fdc00"
+   },
+   {
+    "key": 1730,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00001730g0000:z198968083c5b7bfad0495201"
+   },
+   {
+    "key": 1730,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00001730g0000:z198968083c5b7bfad0495201"
+   },
+   {
+    "key": 3571,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00003571g0000:z1c58020a788efb8dad52c397"
+   },
+   {
+    "key": 1730,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00001730g0000:z198968083c5b7bfad0495201"
+   },
+   {
+    "key": 3571,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00003571g0000:z1c58020a788efb8dad52c397"
+   },
+   {
+    "key": 949,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00000949g0000:z9b786bb874834902103fdc00"
+   },
+   {
+    "key": 3571,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00003571g0000:z1c58020a788efb8dad52c397"
+   },
+   {
+    "key": 1730,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00001730g0000:z198968083c5b7bfad0495201"
+   },
+   {
+    "key": 1998,
+    "acked": 1,
+    "attempted": 1,
+    "value": "k00001998g0001:z73fd3477238974f698042c7f"
+   },
+   {
+    "key": 2029,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00002029g0000:z0b5e4393e81f6fa6991e2ff6"
+   },
+   {
+    "key": 3571,
+    "acked": 0,
+    "attempted": 0,
+    "value": "k00003571g0000:z1c58020a788efb8dad52c397"
+   }
+  ],
+  "events": [
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 1.6
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 6.6
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 11.6
+   },
+   {
+    "action": "crash",
+    "node": 2,
+    "at": 18.5
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 20.5
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 25.5
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 30.5
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 32.3
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 37.3
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 39.0
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 44.1
+   },
+   {
+    "action": "crash",
+    "node": 2,
+    "at": 48.9
+   },
+   {
+    "action": "restart",
+    "node": 3,
+    "at": 58.8
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 60.9
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 62.8
+   },
+   {
+    "action": "restart",
+    "node": 3,
+    "at": 73.5
+   }
+  ]
+ }
+}

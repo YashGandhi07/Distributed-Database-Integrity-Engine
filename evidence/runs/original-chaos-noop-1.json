@@ -1,0 +1,116 @@
+{
+ "format": 1,
+ "experiment": "chaos",
+ "label": "original",
+ "parameters": {
+  "seed": 1,
+  "compression": "noop",
+  "keys": 5000,
+  "seconds": 60
+ },
+ "time": "2026-12-26T14:20:08+00:00",
+ "seconds": 89.3,
+ "environment": {
+  "cassandra_commit": "c2432d3e5ce6734d5fd0228838b1ee3db2dd5459",
+  "cassandra_branch": "trunk",
+  "uncommitted_source_changes": false,
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.7",
+  "java": "openjdk version \"17.0.20.1\" 2026-08-18"
+ },
+ "checks": {
+  "no wrong data returned": true,
+  "requests were served": true
+ },
+ "result": {
+  "counts": {
+   "writes_ok": 4964,
+   "reads_correct": 259701,
+   "reads_failed_corruption_or_failure": 12973
+  },
+  "wrong_reads": [],
+  "events": [
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 4.0
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 5.7
+   },
+   {
+    "action": "crash",
+    "node": 2,
+    "at": 10.5
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 12.1
+   },
+   {
+    "action": "crash",
+    "node": 3,
+    "at": 16.3
+   },
+   {
+    "action": "restart (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 33.2
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 34.8
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 36.5
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 41.5
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 43.1
+   },
+   {
+    "action": "crash",
+    "node": 3,
+    "at": 47.9
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 49.4
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 50.9
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 55.9
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 57.5
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 68.3
+   }
+  ]
+ }
+}

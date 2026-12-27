@@ -1,0 +1,116 @@
+{
+ "format": 1,
+ "experiment": "chaos",
+ "label": "patched16",
+ "parameters": {
+  "seed": 1,
+  "compression": "off",
+  "keys": 5000,
+  "seconds": 70
+ },
+ "time": "2026-12-26T15:35:44+00:00",
+ "seconds": 98.4,
+ "environment": {
+  "cassandra_commit": "af83d99fcef217a74b6c93e59163e80212a4275f",
+  "cassandra_branch": "CASSANDRA-12682-16k/trunk",
+  "uncommitted_source_changes": false,
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.7",
+  "java": "openjdk version \"17.0.20.1\" 2026-08-18"
+ },
+ "checks": {
+  "no wrong data returned": true,
+  "requests were served": true
+ },
+ "result": {
+  "counts": {
+   "writes_ok": 5805,
+   "reads_correct": 393878,
+   "reads_failed_corruption_or_failure": 9390
+  },
+  "wrong_reads": [],
+  "events": [
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 4.0
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 5.6
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 16.9
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 18.5
+   },
+   {
+    "action": "crash",
+    "node": 3,
+    "at": 24.2
+   },
+   {
+    "action": "restart",
+    "node": 2,
+    "at": 33.4
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 34.9
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 36.5
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 41.5
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 43.1
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 3,
+    "at": 54.8
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 56.3
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 57.8
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 59.3
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 61.0
+   },
+   {
+    "action": "restart (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 77.6
+   }
+  ]
+ }
+}

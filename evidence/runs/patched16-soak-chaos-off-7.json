@@ -1,0 +1,691 @@
+{
+ "format": 1,
+ "experiment": "chaos",
+ "label": "patched16-soak",
+ "parameters": {
+  "seed": 7,
+  "compression": "off",
+  "keys": 5000,
+  "seconds": 600
+ },
+ "time": "2026-12-26T15:47:38+00:00",
+ "seconds": 623.8,
+ "environment": {
+  "cassandra_commit": "af83d99fcef217a74b6c93e59163e80212a4275f",
+  "cassandra_branch": "CASSANDRA-12682-16k/trunk",
+  "uncommitted_source_changes": false,
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.7",
+  "java": "openjdk version \"17.0.20.1\" 2026-08-18"
+ },
+ "checks": {
+  "no wrong data returned": true,
+  "requests were served": true
+ },
+ "result": {
+  "counts": {
+   "writes_ok": 44621,
+   "reads_correct": 2984616,
+   "reads_failed_corruption_or_failure": 136468
+  },
+  "wrong_reads": [],
+  "events": [
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 0.6
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 2.2
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 3.8
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 8.8
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 10.4
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 15.4
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 20.4
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 21.9
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 26.9
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 31.9
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 42.5
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 44.1
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 3,
+    "at": 56.8
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 58.4
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 59.9
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 61.4
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 63.0
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 64.6
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 3,
+    "at": 77.5
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 79.0
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 91.3
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 92.9
+   },
+   {
+    "action": "crash",
+    "node": 2,
+    "at": 98.1
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 99.6
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 101.1
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 102.6
+   },
+   {
+    "action": "restart",
+    "node": 3,
+    "at": 111.9
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 113.5
+   },
+   {
+    "action": "crash",
+    "node": 2,
+    "at": 118.2
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 119.8
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 121.4
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 122.9
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 3,
+    "at": 134.9
+   },
+   {
+    "action": "crash",
+    "node": 3,
+    "at": 139.7
+   },
+   {
+    "action": "crash",
+    "node": 2,
+    "at": 144.5
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 146.1
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 151.1
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 152.7
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 154.2
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 159.2
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 3,
+    "at": 171.0
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 172.5
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 174.0
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 175.5
+   },
+   {
+    "action": "restart",
+    "node": 3,
+    "at": 184.8
+   },
+   {
+    "action": "restart (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 200.9
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 205.9
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 207.4
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 212.4
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 214.0
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 215.5
+   },
+   {
+    "action": "restart",
+    "node": 3,
+    "at": 224.7
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 226.4
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 227.9
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 229.5
+   },
+   {
+    "action": "restart (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 3,
+    "at": 245.6
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 247.2
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 248.8
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 260.1
+   },
+   {
+    "action": "crash",
+    "node": 2,
+    "at": 264.8
+   },
+   {
+    "action": "crash",
+    "node": 2,
+    "at": 269.6
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 271.2
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 272.7
+   },
+   {
+    "action": "restart",
+    "node": 3,
+    "at": 282.0
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 283.6
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 288.6
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 299.7
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 301.2
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 302.7
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 304.2
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 305.7
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 310.7
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 315.7
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 317.2
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 318.7
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 323.7
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 325.3
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 326.7
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 328.2
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 329.8
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 331.3
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 342.9
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 347.9
+   },
+   {
+    "action": "restart",
+    "node": 2,
+    "at": 357.1
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 3,
+    "at": 369.6
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 374.6
+   },
+   {
+    "action": "restart",
+    "node": 2,
+    "at": 383.8
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 388.8
+   },
+   {
+    "action": "compact",
+    "node": 2,
+    "at": 390.4
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 391.9
+   },
+   {
+    "action": "crash",
+    "node": 2,
+    "at": 396.6
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 398.2
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 399.8
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 3,
+    "at": 410.8
+   },
+   {
+    "action": "restart (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 426.8
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 428.4
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 429.9
+   },
+   {
+    "action": "crash",
+    "node": 3,
+    "at": 434.7
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 447.0
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 452.0
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 457.0
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 458.5
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 460.0
+   },
+   {
+    "action": "restart",
+    "node": 3,
+    "at": 469.3
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 470.9
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 472.4
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 474.0
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 485.5
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 487.0
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 488.5
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 493.5
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 495.3
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 496.8
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 498.4
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 503.4
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 508.4
+   },
+   {
+    "action": "restart (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 3,
+    "at": 524.9
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 526.4
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 538.9
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 540.4
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 541.9
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 543.5
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 548.5
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 550.1
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 3,
+    "at": 561.5
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 574.1
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 579.2
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 580.7
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 592.3
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 593.9
+   },
+   {
+    "action": "restart",
+    "node": 2,
+    "at": 603.1
+   }
+  ]
+ }
+}

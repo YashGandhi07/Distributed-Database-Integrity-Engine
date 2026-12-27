@@ -1,0 +1,96 @@
+{
+ "format": 1,
+ "experiment": "chaos",
+ "label": "patched",
+ "parameters": {
+  "seed": 2,
+  "compression": "off",
+  "keys": 5000,
+  "seconds": 70
+ },
+ "time": "2026-12-26T14:18:35+00:00",
+ "seconds": 95.7,
+ "environment": {
+  "cassandra_commit": "dabe2ed45549e60e48e154a49f3e553031acee4d",
+  "cassandra_branch": "CASSANDRA-12682/trunk",
+  "uncommitted_source_changes": false,
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.7",
+  "java": "openjdk version \"17.0.20.1\" 2026-08-18"
+ },
+ "checks": {
+  "no wrong data returned": true,
+  "requests were served": true
+ },
+ "result": {
+  "counts": {
+   "writes_ok": 5137,
+   "reads_correct": 141000,
+   "reads_failed_corruption_or_failure": 8323
+  },
+  "wrong_reads": [],
+  "events": [
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 2.2
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 7.2
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 12.2
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 29.3
+   },
+   {
+    "action": "compact",
+    "node": 3,
+    "at": 31.1
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 36.1
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 41.1
+   },
+   {
+    "action": "corrupt",
+    "node": 3,
+    "at": 42.9
+   },
+   {
+    "action": "pause",
+    "node": 2,
+    "at": 47.9
+   },
+   {
+    "action": "corrupt",
+    "node": 2,
+    "at": 49.6
+   },
+   {
+    "action": "pause",
+    "node": 3,
+    "at": 54.6
+   },
+   {
+    "action": "crash (refused to start with corrupt data; scrubbed, started and repaired)",
+    "node": 2,
+    "at": 70.3
+   }
+  ]
+ }
+}
