@@ -17,7 +17,7 @@ everything from the beginning.
 | Cycles of damage and recovery that brought all data back | 0 of 31 | 40 of 40 |
 
 The price: reads of damaged data fail, a small read costs about 8% more CPU (23% for files written before the patch), and on Linux
-it reads 1.8 times as much from disk. New tables don't need any of this: compression, the default, always checked. The patch
+it reads 1.8 to 1.9 times as much from disk. New tables don't need any of this: compression, the default, always checked. The patch
 protects tables that were made without it, including the files they already have.
 [Reliability](docs/03-reliability.md) · [Performance](docs/04-performance.md)
 

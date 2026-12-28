@@ -25,23 +25,27 @@ Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` (four commits, contain
 | Compaction doesn't hide damage | | **Verified** | `compaction`: 10 of 10 hidden on trunk, 0 patched |
 | Streaming and full repair | | **Verified** | `streaming`: 10 wrong on trunk, 0 patched; repair reports an error |
 | Crash recovery, restarts | | **Verified** | `chaos`: Linux 0 wrong of 212,643; macOS 0 of 2,984,616 in ten minutes |
-| x86 | `ci.yml`, job `cluster` | **Verified** for two experiments | GitHub's x86-64 machine builds Cassandra with the patch; `propagation` and `compaction` pass: [run](https://github.com/YashGandhi07/IntegrityCore/actions/runs/52057445833) |
+| x86-64 | `.github/workflows/cluster.yml` | **Verified** | every experiment on both builds with a new seed, old files, 68 tests of Cassandra, 60 benchmark measurements: `evidence/x86/` |
+| Cassandra 6.0 | branch `cassandra-6.0`, `b8351da35393` | **Verified** for `propagation`, `compaction`, `random-faults`, `recovery`, `streaming` and the 68 tests | `evidence/x86-6.0/`. The source changes apply unchanged; `NEWS.txt` and `CHANGES.txt` need their own text. They don't apply to 5.0 |
+| Recovery of damaged data | | **Verified** | 40 of 40 cycles brought all values back with the patch, 0 of 31 without |
 | Existing tests of Cassandra | `linux/regression.sh` | **Partially verified** | 397 classes around storage, 3,843 tests, pass; 23 skipped by Cassandra. The complete suites need CI capacity |
-| Fault injection toolkit | `integritycore/` | **Verified** | 34 tests in CI; every run repeatable by seed |
-| Benchmarks | `docs/04-performance.md` | **Partially verified** | one computer, macOS and Linux in Docker; no real servers. 60 measurements on Linux with exact CPU times: original, patched, `NoopCompressor`, LZ4 |
+| Fault injection toolkit | `integritycore/` | **Verified** | 36 tests in CI; every run repeatable by seed |
+| Benchmarks | `docs/04-performance.md` | **Partially verified** | one Mac (macOS, and Linux in Docker) and shared x86 machines; no real servers. 60 measurements on each Linux with exact CPU times: original, patched, `NoopCompressor`, LZ4 |
 | PersonalCloud connector | `integritycore/cloud.py` | **Verified** | `tests/test_cloud.py` in CI; 27 December against the live server: 42 correct, 0 wrong, 3 not yet in a backup |
 | Reads that repair damage by themselves | | **Not implemented** | a damaged read fails; the operator scrubs and repairs |
-| Security | whole history, dependencies | **Partially verified** | gitleaks: nothing in 24 commits; pip-audit: no known hole in `cassandra-driver`. Clusters listen on 127.0.0.1 only. No outside review |
+| Security | whole history, dependencies | **Partially verified** | gitleaks over the whole history and pip-audit run with each change and each month in CI: nothing found. Clusters listen on 127.0.0.1 only. No outside review |
 | Submission to Apache | `contribution/` | **Awaiting user approval** | prepared. Nobody at Apache has seen or accepted it |
 
 ## Commands
 
 ```bash
-pytest -q                                                        # 34 passed
+pytest -q                                                        # 36 passed
 linux/run.sh setup                                               # copies the built trees into a Docker volume
 linux/run.sh integritycore run propagation --source upstream/cassandra-patched --seed 2026
 linux/regression.sh cassandra-patched16 3                        # 397 classes, about 80 minutes
-integritycore report evidence/runs/*.json                        # every number again from the records
+integritycore report evidence/*/*.json                           # every number again from the records
+python evidence/totals.py                                        # and their sums
+gh workflow run cluster.yml                                      # everything on x86, about six hours of machine time
 ```
 
 The patch was applied with `git am` to a clean checkout of `c2432d3e5ce6`; the result is the tested tree, bit for bit.
@@ -78,8 +82,8 @@ in whole seconds. It was corrected, and the [performance document](04-performanc
 2. A lost or missing `CRC.db` means unchecked reads, with a warning.
 3. With `bti`, damage in a partition's header doesn't mark the file as suspect (existing behaviour).
 4. Damage in memory before the checksum is written can't be found.
-5. Cost: small reads from disk on Linux read 1.8 times as much.
-6. Not tested: performance on x86, real disks, terabytes, days of load, clusters over several machines.
+5. Cost: small reads from disk on Linux read 1.8 to 1.9 times as much.
+6. Not tested: own servers, real disks, terabytes, days of load, clusters over several machines.
 
 ## Cost
 
