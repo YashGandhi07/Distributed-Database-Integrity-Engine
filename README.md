@@ -47,6 +47,7 @@ integritycore run propagation --source upstream/cassandra-patched --label patche
 integritycore run --help                 # compaction, random-faults, recovery, streaming, chaos
 integritycore replay evidence/runs/original-propagation-off-1.json --source upstream/cassandra
 integritycore verify /path/to/table      # read-only checksum check without Cassandra
+integritycore rebuild-checksums FILE     # a damaged CRC.db, if the digest proves the data; node stopped
 integritycore report evidence/*/*.json
 integritycore bench --build original=upstream/cassandra --build patched=upstream/cassandra-patched
 ```

@@ -53,7 +53,9 @@ per read uncached 79.4, 86.0 and 88.4 µs. Writes and compaction: no measurable 
 1. **On by default after an upgrade?** Damage that was silent becomes `CorruptSSTableException`.
 2. Scrub now drops all partitions of a corrupt chunk instead of salvaging what it can parse.
 3. Files whose `CRC.db` was written wrongly by scrub in earlier versions are intact but rejected. `NEWS.txt` explains the way out.
-4. A missing `CRC.db` leads to a warning and unverified reads.
+4. A missing `CRC.db` leads to a warning and unverified reads. One whose header can't be read stops the node at startup, like a damaged `CompressionInfo.db`.
+   Until now nothing opened the file then, and `sstablescrub` can't open such an SSTable either. Alternatives: a warning and unverified reads, or
+   rebuilding `CRC.db` if `Digest.crc32` matches.
 5. `nodetool scrub` now touches files it used to leave alone.
 
 ### Credits and disclosure

@@ -24,12 +24,13 @@ Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` (four commits, contain
 | Damage isn't copied by read repair | | **Verified** | `propagation`, `CorruptionPropagationTest`, also during a partition |
 | Compaction doesn't hide damage | | **Verified** | `compaction`: 10 of 10 hidden on trunk, 0 patched |
 | Streaming and full repair | | **Verified** | `streaming`: 10 wrong on trunk, 0 patched; repair reports an error |
-| Crash recovery, restarts | | **Verified** | `chaos`: with the patch 0 wrong in every run: one hour on x86 with 111 faults, 1,830,054 correct reads; 15 minutes on macOS with 191 faults, 4,520,856. Without it 234 wrong in 15 minutes on x86 |
+| Crash recovery, restarts | | **Verified** | `chaos`: with the patch 0 wrong in every run: three hours on x86 with 404 faults, 6,299,717 correct reads; 15 minutes on macOS with 191 faults, 4,520,856. Without it 3,049 wrong in one hour on x86. Two earlier hours stopped when a node refused to start (limit 6) |
+| Starting with damaged files | `integritycore run startup`, `rebuild-checksums` | **Verified, with a cost** | the patch adds two ways not to start (limits 2 and 7); LZ4 has both. The way out was tested: both refused nodes start again with 1,000 of 1,000 values correct and `CRC.db` the same as Cassandra's: [trade-offs](03-reliability.md#starting-with-damaged-files) |
 | x86-64 | `.github/workflows/cluster.yml` | **Verified** | every experiment on both builds with a new seed, old files, 68 tests of Cassandra, 60 benchmark measurements: `evidence/x86/` |
 | Cassandra 6.0 | branch `cassandra-6.0`, `b8351da35393` | **Verified** for `propagation`, `compaction`, `random-faults`, `recovery`, `streaming` and the 68 tests | `evidence/x86-6.0/`. The source changes apply unchanged; `NEWS.txt` and `CHANGES.txt` need their own text. They don't apply to 5.0 |
 | Recovery of damaged data | | **Verified** | 40 of 40 cycles brought all values back with the patch, 0 of 31 without |
 | Existing tests of Cassandra | `linux/regression.sh` | **Partially verified** | 397 classes around storage, 3,843 tests, pass; 23 skipped by Cassandra. The complete suites need CI capacity |
-| Fault injection toolkit | `integritycore/` | **Verified** | 37 tests in CI; every run repeatable by seed |
+| Fault injection toolkit | `integritycore/` | **Verified** | 40 tests in CI; every run repeatable by seed |
 | Benchmarks | `docs/04-performance.md` | **Partially verified** | one Mac (macOS, and Linux in Docker) and shared x86 machines; no real servers. 60 measurements on each Linux with exact CPU times: original, patched, `NoopCompressor`, LZ4 |
 | PersonalCloud connector | `integritycore/cloud.py` | **Verified** | `tests/test_cloud.py` in CI; 27 December against the live server: 42 correct, 0 wrong, 3 not yet in a backup |
 | Reads that repair damage by themselves | | **Not implemented** | a damaged read fails; the operator scrubs and repairs |
@@ -39,7 +40,7 @@ Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` (four commits, contain
 ## Commands
 
 ```bash
-pytest -q                                                        # 37 passed
+pytest -q                                                        # 40 passed
 linux/run.sh setup                                               # copies the built trees into a Docker volume
 linux/run.sh integritycore run propagation --source upstream/cassandra-patched --seed 2026
 linux/regression.sh cassandra-patched16 3                        # 397 classes, about 80 minutes
@@ -56,9 +57,9 @@ The patch was applied with `git am` to a clean checkout of `c2432d3e5ce6`; the r
 |---|---|
 | Patch, source | 13 files, 432 lines added, 18 removed |
 | Patch, tests | 8 files, 871 lines added, 3 removed |
-| Toolkit with tests and scripts | 2,059 lines |
+| Toolkit with tests and scripts | 2,228 lines |
 | Repeated code (jscpd) | 0% |
-| Complexity (radon) | average 2.8; the highest is `cloud.verify`, 15. The former command line `main` (34), `verdict` (24) and the report were split; all 70 stored records give the same text and checks as before |
+| Complexity (radon) | average 2.8; the highest is `cloud.verify`, 15. The former command line `main` (34), `verdict` (24) and the report were split; all stored records give the same text and checks as before |
 | Coverage of the unit tests | 53%. Faults, file checks, reports and the connector 91 to 97%; clusters, experiments and benchmarks 15 to 43%, because they need real Cassandra processes and are exercised by the recorded runs instead |
 
 The checkstyle rules of Cassandra pass on the patched tree.
@@ -79,13 +80,16 @@ in whole seconds. It was corrected, and the [performance document](04-performanc
 ## Known limits
 
 1. Reads of damaged data fail instead of being repaired by themselves. The operator has to scrub and repair.
-2. A lost or missing `CRC.db` means unchecked reads, with a warning.
+2. A missing `CRC.db` means unchecked reads, with a warning. An empty one, or one with a damaged beginning, stops the node from starting although the data is
+   good. `integritycore rebuild-checksums` writes either again if `Digest.crc32` proves the data; checks are never switched off for good.
 3. With `bti`, damage in a partition's header doesn't mark the file as suspect (existing behaviour).
 4. Damage in memory before the checksum is written can't be found.
 5. Cost: small reads from disk on Linux read 1.8 to 1.9 times as much.
 6. A node that is stopped by corruption while starting can leave an unfinished compaction of a system table, and refuse a later start. Existing bug, not
    fixed here: [related bugs](../contribution/related-bugs.md), 7.
-7. Not tested: own servers, real disks, terabytes, days of load, clusters over several machines.
+7. Damaged data met while a node starts now stops it: 34 of 123 starts in two hours of constant damage on x86, LZ4 on the original 13 of 53, uncompressed on the
+   original 0 of 66. It needs `sstablescrub` and a repair.
+8. Not tested: own servers, real disks, terabytes, days of load, clusters over several machines.
 
 ## Cost
 

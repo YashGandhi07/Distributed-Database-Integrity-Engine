@@ -13,14 +13,15 @@ One record per run: parameters, seed, Cassandra commit, environment and result. 
 `totals.py` today:
 
 ```
-original, lz4: 3 runs, 3 hold every check; 6,000 verified reads: 3,759 correct, 0 wrong, 0 missing, 2,241 failed; recovered 0 of 0 cycles
+original, lz4: 5 runs, 5 hold every check; 2,025,168 verified reads: 1,977,868 correct, 0 wrong, 0 missing, 47,300 failed; recovered 0 of 0 cycles
 original, noop: 7 runs, 7 hold every check; 285,674 verified reads: 270,043 correct, 0 wrong, 0 missing, 15,631 failed; recovered 1 of 1 cycles
-original, off: 32 runs, 1 hold every check; 2,252,008 verified reads: 2,232,632 correct, 1,617 wrong, 1,329 missing, 16,430 failed; recovered 0 of 31 cycles
-patched: 58 runs, 58 hold every check; 13,169,829 verified reads: 12,646,151 correct, 0 wrong, 0 missing, 523,678 failed; recovered 40 of 40 cycles
-all: 15,713,511 verified reads; 129,490,333 benchmark reads
+original, off: 34 runs, 1 hold every check; 4,923,013 verified reads: 4,900,587 correct, 4,667 wrong, 1,329 missing, 16,430 failed; recovered 0 of 31 cycles
+patched: 61 runs, 61 hold every check; 17,753,893 verified reads: 17,122,166 correct, 0 wrong, 0 missing, 631,727 failed; recovered 40 of 40 cycles
+all: 24,987,748 verified reads; 129,490,333 benchmark reads
 ```
 
-Reads fail in these runs because data was damaged on purpose. Runs that failed themselves have no record: two soaks, see [reliability](../docs/03-reliability.md).
+Reads fail in these runs because data was damaged on purpose. Runs that failed themselves have no record: two soaks, see [reliability](../docs/03-reliability.md). The logs of the four soaks
+of 28 December, all nodes included, are attached to the release `v0.3.0` with their SHA-256.
 
 Labels: `original` is trunk `c2432d3e5ce6`, `patched` has the first commit of the patch (64 KiB chunks), `patched16` two commits. `linux-patched-final` has all four, tree `8890aacaf2`; the streaming and recovery runs of seed 1 and 11 as well. On x86 both
 builds are made from the public source and `contribution/CASSANDRA-12682.patch`; on trunk the script stops unless the result is that tree.

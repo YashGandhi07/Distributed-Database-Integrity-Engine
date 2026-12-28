@@ -1,11 +1,12 @@
 """Offline integrity checks of SSTables.
 
 This reads the on-disk format directly and shares no code with Cassandra, so it can judge both the original and a
-patched build. It never modifies a file.
+patched build. Only `rebuild_checksums` writes, and only `CRC.db`.
 """
 
 from __future__ import annotations
 
+import os
 import struct
 import zlib
 from dataclasses import dataclass, field
@@ -48,6 +49,34 @@ def verify(data_file: Path) -> Report:
         except ValueError:
             report.digest_ok = False
     return report
+
+
+def rebuild_checksums(data_file: Path, chunk_size: int = 16384) -> None:
+    """Write CRC.db again for a stopped node that refuses to start because of it. `Digest.crc32`, a second checksum over the whole file, has to
+    prove first that the data is what Cassandra wrote. Without that proof this would give damaged data valid checksums, so it refuses."""
+    if component(data_file, "CompressionInfo.db").exists():
+        raise ValueError("compressed: its checksums are inside the data file")
+    try:
+        digest = int(component(data_file, "Digest.crc32").read_text())
+    except (OSError, ValueError) as e:
+        raise ValueError(f"no usable Digest.crc32, so nothing proves that the data is intact ({type(e).__name__})") from e
+    whole, chunks = 0, bytearray(struct.pack(">i", chunk_size))
+    with data_file.open("rb") as f:
+        while chunk := f.read(chunk_size):
+            whole = zlib.crc32(chunk, whole)
+            chunks += struct.pack(">I", zlib.crc32(chunk))
+    if whole != digest:
+        raise ValueError("the data doesn't match Digest.crc32: it is damaged. Restore the file from another replica or a backup")
+    target = component(data_file, "CRC.db")
+    new = target.with_name(target.name + ".tmp")  # Cassandra deletes a leftover .tmp by itself
+    with new.open("wb") as f:
+        f.write(chunks)
+        f.flush()
+        os.fsync(f.fileno())
+    if target.exists():
+        os.chown(new, target.stat().st_uid, target.stat().st_gid)
+        new.chmod(target.stat().st_mode)
+    new.replace(target)
 
 
 def _file_crc(path: Path) -> int:

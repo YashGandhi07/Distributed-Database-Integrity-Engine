@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       cassandra_ref: { description: "Cassandra commit; empty: the tested one", default: "" }
-      only: { description: "One part only: spread, recover, chaos, soak, old-files, java, bench-disk or bench-cached", default: "" }
+      only: { description: "One part only: spread, recover, chaos, soak, soak-original, soak-lz4, old-files, java, bench-disk or bench-cached", default: "" }
 permissions: { contents: read }
 jobs:
   plan:
@@ -35,4 +35,4 @@ jobs:
         shell: bash
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "x86-${{ matrix.part }}", path: runs/, retention-days: 14 }
+        with: { name: "x86-${{ matrix.part }}", path: runs/, retention-days: 90 }

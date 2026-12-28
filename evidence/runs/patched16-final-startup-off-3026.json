@@ -1,0 +1,147 @@
+{
+ "format": 1,
+ "experiment": "startup",
+ "label": "patched16-final",
+ "parameters": {
+  "seed": 3026,
+  "compression": "off",
+  "keys": 1000
+ },
+ "time": "2026-12-28T03:40:28+00:00",
+ "seconds": 39.5,
+ "environment": {
+  "cassandra_commit": "8890aacaf26083fbeac7aa5b214586416dde3e5e",
+  "cassandra_branch": "CASSANDRA-12682-16k/trunk",
+  "uncommitted_source_changes": false,
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.7",
+  "java": "openjdk version \"17.0.20.1\" 2026-08-18"
+ },
+ "checks": {
+  "an intact node starts": true,
+  "no wrong data returned": true,
+  "rebuilt checksums bring everything back": true
+ },
+ "result": {
+  "cases": [
+   {
+    "damaged": "nothing",
+    "started": true,
+    "seconds": 2.8,
+    "reads": {
+     "correct": 1000,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "errors": []
+   },
+   {
+    "damaged": "a value in the data",
+    "started": true,
+    "seconds": 3.8,
+    "reads": {
+     "correct": 924,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 76,
+     "errors": {
+      "ReadFailure": 76
+     }
+    },
+    "errors": [
+     "CorruptBlockException",
+     "CorruptSSTableException",
+     "RuntimeException"
+    ]
+   },
+   {
+    "damaged": "checksums missing",
+    "started": true,
+    "seconds": 3.3,
+    "reads": {
+     "correct": 1000,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "errors": []
+   },
+   {
+    "damaged": "checksums empty",
+    "started": false,
+    "reads_after_rebuild": {
+     "correct": 1000,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "verified_after_rebuild": true,
+    "errors": [
+     "CorruptSSTableException",
+     "EOFException"
+    ]
+   },
+   {
+    "damaged": "first bytes of the checksums",
+    "started": false,
+    "reads_after_rebuild": {
+     "correct": 1000,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "verified_after_rebuild": true,
+    "errors": [
+     "CorruptSSTableException",
+     "IOException"
+    ]
+   },
+   {
+    "damaged": "half of the checksums cut off",
+    "started": true,
+    "seconds": 3.2,
+    "reads": {
+     "correct": 451,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 549,
+     "errors": {
+      "ReadFailure": 549
+     }
+    },
+    "errors": [
+     "CorruptBlockException",
+     "CorruptSSTableException",
+     "IOException",
+     "RuntimeException"
+    ]
+   },
+   {
+    "damaged": "last checksum",
+    "started": true,
+    "seconds": 3.3,
+    "reads": {
+     "correct": 977,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 23,
+     "errors": {
+      "ReadFailure": 23
+     }
+    },
+    "errors": [
+     "CorruptBlockException",
+     "CorruptSSTableException",
+     "IOException",
+     "RuntimeException"
+    ]
+   }
+  ]
+ }
+}

@@ -99,13 +99,61 @@ unchanged to the branch `cassandra-6.0` (`b8351da35393`), and the experiments ga
 | x86, patched | 1 hour | 111 | 1,830,054 | 0 | 44,362 |
 | macOS, patched | 15 min | 191 | 4,520,856 | 0 | 202,664 |
 
-The hour was started three times with the same seed; one run reached the end. In the other two a node refused to start, after 54 and 46
+The first hour was started three times with the same seed; one run reached the end. In the other two a node refused to start, after 54 and 46
 minutes. The log of the second shows why: the node had been stopped by `disk_failure_policy` in the middle of a compaction of one of Cassandra's own
 schema tables, and Cassandra never cleans up after that. It is a bug of the original, reproduced there without the patch
-([related bugs](../contribution/related-bugs.md), 7). The log of the first was not kept, so for that one the same cause is likely, not proven. No data was
-wrong, but the node needs an operator. **With the patch this can now happen to uncompressed tables too**, because damage stops a starting node.
+([related bugs](../contribution/related-bugs.md), 7). The log of the first was not kept, so for that one the same cause is likely, not proven.
+
+**Repeated on 28 December 2026**, now with the documented way out built into `chaos` and all logs kept. All four hours reached the end:
+
+| x86, 1 hour each | Faults | Correct reads | Wrong | Failed | Starts | Refused |
+|---|---|---|---|---|---|---|
+| patched | 111 | 1,631,058 | 0 | 24,310 | 50 | 13 (26%) |
+| patched | 182 | 2,838,605 | 0 | 83,091 | 73 | 21 (29%) |
+| original | 234 | 2,660,956 | **3,049** | 0 | 66 | 0 |
+| original, LZ4 | 130 | 1,971,283 | 0 | 44,885 | 53 | 13 (25%) |
+
+- The unfinished system compaction did not happen again, so **the way out was not needed in these four hours**; it was tested only by reproducing the bug by hand.
+  Three patched hours of five have now reached the end, and the two failures remain possible.
+- **None of the 47 refused starts was caused by `CRC.db`.** The logs name damaged *data* each time: 46 times a compaction that Cassandra runs while
+  starting, once a read for another node. `disk_failure_policy: stop` then ends a process that hasn't finished starting; once it has, the same damage only fails the read.
+- **So the patch does bring a startup risk to uncompressed tables: damage can now stop a starting node, about as often as it always could with LZ4.** The original starts every
+  time, and returned 3,049 wrong values. `chaos` damages files every few seconds; on a healthy disk this is rare. The way out is under [Recovery](#recovery).
 
 Files of 4.0.21, 4.1.12 and 5.0.9 were read by patched trunk there, too: 5,000 of 5,000 correct each; after damage 0 wrong and 1,435 failed.
+
+### Starting with damaged files
+
+`integritycore run startup`: one node, 1,000 values, one file damaged while the node is stopped (macOS, seed 3026).
+
+| Damaged | Uncompressed, original | Uncompressed, patched | LZ4, original |
+|---|---|---|---|
+| nothing | starts | starts | starts |
+| a value in the data | starts, **1 wrong** | starts, 76 reads fail | starts, 76 reads fail |
+| file of checksums missing | starts | starts, with a warning, without checks | **refuses** |
+| file of checksums empty | starts | **refuses** | **refuses** |
+| first bytes of the checksums | starts | **refuses** | **refuses** |
+| half of the checksums cut off | starts | starts, 549 reads fail | **refuses** |
+| last checksum | starts | starts, 23 reads fail | starts, 98 reads fail |
+
+The file of checksums is `CRC.db`, or `CompressionInfo.db` for LZ4. **So the patch adds a risk: with an empty or damaged beginning of `CRC.db` the node
+doesn't start, although the data is intact.** It did not happen by itself in the soaks above, whose faults only hit data. The original never opens that file. Compressed tables have always had the same risk, and more of it.
+
+**Way out, with verification still on:** `integritycore rebuild-checksums …-Data.db` while the node is stopped. `Digest.crc32` is a second checksum, over the
+whole data file. Only if it matches, which proves that the data is what Cassandra wrote, `CRC.db` is calculated again. In the test above both refused nodes then
+started with 1,000 of 1,000 values correct, and the file was the same as Cassandra's, byte for byte. The checks are really on again: one byte
+of a value damaged after rebuilding made 76 reads fail and none wrong, both for an empty `CRC.db` and for a missing one the node had already run without (28 December, by hand). If the digest doesn't match or is missing, the command refuses:
+new checksums would hide real damage. Then the file has to come from another replica (`nodetool repair` after removing it) or from a backup.
+Cassandra's own tools don't help here: `sstableverify` and `sstablescrub` of the patched build stop at the same `CRC.db`, and `sstablescrub` still reports success.
+
+What the patch could do instead, and why it doesn't:
+
+| A damaged `CRC.db` at startup | For | Against |
+|---|---|---|
+| **Stop the node** (now) | Nobody runs unprotected without knowing; the same as for compressed tables | One small damaged file stops a node whose data is good, until an operator acts |
+| Start with a warning, read unchecked | Available | The protection is gone, silently for whoever doesn't read logs. **Rejected** as a lasting answer. Deleting `CRC.db` by hand has the same effect: only for an emergency, and until the file is rebuilt |
+| Skip the file | Available | Its data would be missing from reads. Rejected |
+| Rebuild it inside Cassandra if the digest matches | Safe and automatic | Reads the whole file, minutes for large ones, during startup; new behaviour the maintainers would have to want. The best candidate for later |
 
 ## What it costs in availability
 
@@ -161,5 +209,5 @@ deletions, and repair copied them to the healthy replicas.
 | Backward compatibility | done for 4.0, 4.1 and 5.0 (above) and for the bundled legacy SSTables (`LegacySSTableTest`), which are all compressed |
 | Repeated corruption and recovery | done, up to 5 cycles |
 | Large data sets | see [performance](04-performance.md); no terabyte-scale test |
-| Long-running stress | **short**: one hour on x86, 15 minutes on macOS. No soak over days |
+| Long-running stress | **short**: five patched hours on x86, of which three reached the end, 15 minutes on macOS. No soak over days |
 | Other platforms | Linux on arm64 in Docker; every experiment on x86-64 at GitHub. Not tested: real servers, network storage |
