@@ -1,0 +1,213 @@
+From 7bd3c8b087897396da2cab684554fce0b21f2942 Mon Sep 17 00:00:00 2001
+From: Yash Gandhi <gandhiyash439@gmail.com>
+Date: Sun, 27 Dec 2026 23:40:30 -0500
+Subject: [PATCH 1/2] Remove unfinished transactions of system_schema at
+ startup
+
+A process that dies while a table of system_schema is compacted leaves a transaction log without COMMIT. The startup check
+cleaned up system only, and Startup.scrubDataDirectories only the distributed keyspaces. The node started, a later compaction
+deleted the files named in the log, and the start after that was refused with "inconsistent disk state for transaction".
+
+patch by <author>; reviewed by <reviewer> for CASSANDRA-XXXXX
+
+Assisted-by: Claude Code:claude-opus-5-6
+---
+ .../cassandra/service/StartupChecks.java      |  4 +++
+ .../cassandra/service/StartupChecksTest.java  | 25 +++++++++++++++++++
+ 2 files changed, 29 insertions(+)
+
+diff --git a/src/java/org/apache/cassandra/service/StartupChecks.java b/src/java/org/apache/cassandra/service/StartupChecks.java
+index e1735dbd2b..9305824697 100644
+--- a/src/java/org/apache/cassandra/service/StartupChecks.java
++++ b/src/java/org/apache/cassandra/service/StartupChecks.java
+@@ -1067,6 +1067,10 @@ public class StartupChecks
+             for (TableMetadata cfm : Schema.instance.getTablesAndViews(SchemaConstants.SYSTEM_KEYSPACE_NAME))
+                 ColumnFamilyStore.scrubDataDirectories(cfm);
+ 
++            // system_schema is local, too, so Startup.scrubDataDirectories, which goes through the distributed keyspaces, never sees it
++            for (TableMetadata cfm : Schema.instance.getTablesAndViews(SchemaConstants.SCHEMA_KEYSPACE_NAME))
++                ColumnFamilyStore.scrubDataDirectories(cfm);
++
+             if (DatabaseDescriptor.getAccordTransactionsEnabled())
+             {
+                 for (TableMetadata cfm : Schema.instance.getTablesAndViews(SchemaConstants.ACCORD_KEYSPACE_NAME))
+diff --git a/test/unit/org/apache/cassandra/service/StartupChecksTest.java b/test/unit/org/apache/cassandra/service/StartupChecksTest.java
+index 45f6e97ae1..9585c414ac 100644
+--- a/test/unit/org/apache/cassandra/service/StartupChecksTest.java
++++ b/test/unit/org/apache/cassandra/service/StartupChecksTest.java
+@@ -37,6 +37,7 @@ import java.util.Set;
+ import java.util.UUID;
+ import java.util.concurrent.Callable;
+ import java.util.stream.Collectors;
++import java.util.zip.CRC32;
+ 
+ import com.vdurmont.semver4j.Semver;
+ 
+@@ -74,6 +75,7 @@ import org.apache.cassandra.utils.CompressionProviderHelper.CompatibleSnappyProv
+ import org.apache.cassandra.utils.CompressionProviderHelper.IncompatibleSnappyProvider;
+ import org.apache.cassandra.utils.FBUtilities;
+ import org.apache.cassandra.utils.SystemInfo;
++import org.apache.cassandra.utils.TimeUUID;
+ 
+ import static java.util.Collections.singletonList;
+ import static org.apache.cassandra.config.CassandraRelevantProperties.TEST_INVALID_LEGACY_SSTABLE_ROOT;
+@@ -177,6 +179,29 @@ public class StartupChecksTest
+         startupChecks.verify(options);
+     }
+ 
++    /** What a process leaves behind that dies while it compacts a table of system_schema. */
++    @Test
++    public void unfinishedTransactionsInSystemSchemaAreRemoved() throws Exception
++    {
++        File dir = Keyspace.open(SchemaConstants.SCHEMA_KEYSPACE_NAME).getColumnFamilyStore("tables").getDirectories().getDirectoryForNewSSTables();
++        File output = new File(dir, "pa-99999-big-Data.db");
++        Files.createDirectories(dir.toPath());
++        Files.write(output.toPath(), new byte[]{ 1 });
++
++        String prefix = new File(dir, "pa-99999-big-").canonicalPath();
++        CRC32 crc = new CRC32(); // as LogRecord.computeChecksum does for a file that doesn't exist yet: time and count are 0
++        crc.update(prefix.getBytes(StandardCharsets.UTF_8));
++        crc.update("ADD".getBytes(StandardCharsets.UTF_8));
++        crc.update(new byte[12]);
++        File log = new File(dir, "pa_txn_compaction_" + TimeUUID.Generator.nextTimeUUID() + ".log");
++        Files.write(log.toPath(), List.of("ADD:[" + prefix + ",0,0][" + crc.getValue() + ']'));
++
++        startupChecks.withTest(StartupChecks.checkSystemKeyspaceState).verify(options);
++
++        assertThat(output.exists()).isFalse();
++        assertThat(log.exists()).isFalse();
++    }
++
+     @Test
+     public void compatibilityCheckIgnoresNonDbFiles() throws Exception
+     {
+-- 
+2.54.0 (Apple Git-157)
+
+
+From 09a08247181a99e3118762f74f45ff0c2bd33ed0 Mon Sep 17 00:00:00 2001
+From: Yash Gandhi <gandhiyash439@gmail.com>
+Date: Sun, 27 Dec 2026 23:40:30 -0500
+Subject: [PATCH 2/2] Mark BTI SSTables suspect when a lookup meets a corrupt
+ chunk
+
+A partition key in the data file is read during the lookup. CorruptSSTableException is not an IOException, so it passed the
+handler that marks the SSTable suspect.
+
+patch by <author>; reviewed by <reviewer> for CASSANDRA-XXXXX
+
+Assisted-by: Claude Code:claude-opus-5-6
+---
+ .../io/sstable/format/bti/BtiTableReader.java | 10 ++++
+ .../format/bti/BtiTableReaderTest.java        | 46 +++++++++++++++++++
+ 2 files changed, 56 insertions(+)
+
+diff --git a/src/java/org/apache/cassandra/io/sstable/format/bti/BtiTableReader.java b/src/java/org/apache/cassandra/io/sstable/format/bti/BtiTableReader.java
+index 9f04caec8d..3eb8113a14 100644
+--- a/src/java/org/apache/cassandra/io/sstable/format/bti/BtiTableReader.java
++++ b/src/java/org/apache/cassandra/io/sstable/format/bti/BtiTableReader.java
+@@ -169,6 +169,11 @@ public class BtiTableReader extends SSTableReaderWithFilter
+                     notifySkipped(SkippingReason.INDEX_ENTRY_NOT_FOUND, listener, operator, updateStats);
+                 return rie;
+             }
++            catch (CorruptSSTableException e) // from a chunk of the data or row index file that fails its checksum
++            {
++                markSuspect();
++                throw e;
++            }
+             catch (IOException e)
+             {
+                 markSuspect();
+@@ -332,6 +337,11 @@ public class BtiTableReader extends SSTableReaderWithFilter
+                     in.close();
+             }
+         }
++        catch (CorruptSSTableException e) // from a chunk of the data or row index file that fails its checksum
++        {
++            markSuspect();
++            throw e;
++        }
+         catch (IOException | IllegalArgumentException | ArrayIndexOutOfBoundsException | AssertionError e)
+         {
+             markSuspect();
+diff --git a/test/unit/org/apache/cassandra/io/sstable/format/bti/BtiTableReaderTest.java b/test/unit/org/apache/cassandra/io/sstable/format/bti/BtiTableReaderTest.java
+index 843f07e14b..541596a440 100644
+--- a/test/unit/org/apache/cassandra/io/sstable/format/bti/BtiTableReaderTest.java
++++ b/test/unit/org/apache/cassandra/io/sstable/format/bti/BtiTableReaderTest.java
+@@ -18,8 +18,11 @@
+ 
+ package org.apache.cassandra.io.sstable.format.bti;
+ 
++import java.io.IOException;
++import java.io.RandomAccessFile;
+ import java.util.Collections;
+ import java.util.Set;
++import java.util.function.Consumer;
+ 
+ import org.junit.Before;
+ import org.junit.Test;
+@@ -32,6 +35,7 @@ import org.apache.cassandra.db.Slices;
+ import org.apache.cassandra.db.filter.ColumnFilter;
+ import org.apache.cassandra.db.rows.Unfiltered;
+ import org.apache.cassandra.db.rows.UnfilteredRowIterator;
++import org.apache.cassandra.io.sstable.CorruptSSTableException;
+ import org.apache.cassandra.io.sstable.SSTableReadsListener;
+ import org.apache.cassandra.io.sstable.format.SSTableReader;
+ import org.apache.cassandra.io.util.FileDataInput;
+@@ -44,6 +48,7 @@ import static org.junit.Assert.assertNotNull;
+ import static org.junit.Assert.assertNull;
+ import static org.junit.Assert.assertSame;
+ import static org.junit.Assert.assertTrue;
++import static org.junit.Assert.fail;
+ 
+ /**
+  * Covers the reuse of the data file reader between partition key verification and the row iterator.
+@@ -299,4 +304,45 @@ public class BtiTableReaderTest extends CQLTester
+             }
+         }
+     }
++
++    @Test
++    public void testCorruptPartitionHeaderMarksSuspect() throws Exception
++    {
++        assertCorruptionMarksSuspect(sstable -> sstable.getExactPosition(key(0), SSTableReadsListener.NOOP_LISTENER, false));
++        assertCorruptionMarksSuspect(sstable -> sstable.getRowIndexEntry(key(0), SSTableReader.Operator.GE, false, SSTableReadsListener.NOOP_LISTENER));
++    }
++
++    private void assertCorruptionMarksSuspect(Consumer<BtiTableReader> lookup) throws Exception
++    {
++        BtiTableReader sstable = sstable();
++        java.io.File file = sstable.descriptor.fileFor(BtiFormat.Components.DATA).toJavaIOFile();
++        byte[] intact = java.nio.file.Files.readAllBytes(file.toPath());
++        byte[] damaged = intact.clone();
++        for (int i = 0; i < damaged.length; i += 64)
++            damaged[i] ^= 1;
++        overwrite(file, damaged);
++        try
++        {
++            lookup.accept(sstable);
++            fail("corruption was not noticed");
++        }
++        catch (CorruptSSTableException expected)
++        {
++            assertTrue(sstable.isMarkedSuspect());
++        }
++        finally
++        {
++            overwrite(file, intact);
++            sstable.unmarkSuspect();
++        }
++    }
++
++    /** In place, because the reader keeps the file open or mapped. */
++    private static void overwrite(java.io.File file, byte[] content) throws IOException
++    {
++        try (RandomAccessFile out = new RandomAccessFile(file, "rw"))
++        {
++            out.write(content);
++        }
++    }
+ }
+-- 
+2.54.0 (Apple Git-157)
+

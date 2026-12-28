@@ -87,11 +87,10 @@ one place to keep correct.
 1. Ask the maintainers on CASSANDRA-12682 before investing more.
 2. Complete CI of Cassandra.
 3. Own servers with real disks. (Virtual x86 machines at GitHub are done.)
-4. Submit the two reader fixes, the digest and scrub separately ([related bugs](../contribution/related-bugs.md)).
+4. Submit the two reader fixes, the digest, scrub, startup and `bti` fixes separately ([related bugs](../contribution/related-bugs.md)).
 5. Rebuild a damaged `CRC.db` inside Cassandra when the digest matches, if the maintainers want it. Until then `integritycore rebuild-checksums`.
 6. A soak test over days, a data set of hundreds of gigabytes.
-7. `bti` does not mark a file suspect when a partition header is damaged.
-8. Make the chunk size configurable, if the maintainers want it.
+7. Make the chunk size configurable, if the maintainers want it.
 
 ## Needs a decision of the author
 
