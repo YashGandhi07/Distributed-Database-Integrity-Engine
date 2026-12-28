@@ -84,17 +84,48 @@ What this says:
   to know about the problem, change the schema and rewrite the data.
 - Files written before the patch have 64 KiB chunks and were not measured on Linux. On macOS they read 57 KB per operation.
 
+## On x86-64
+
+GitHub's machines: 2 virtual cores shared with the load generator, 8 GB, 4 KiB pages; 400,000 rows, five rounds, 60 measurements.
+Median, with minimum and maximum in brackets. The two parts ran on different processors, so compare only inside a table.
+
+**Data read from disk** (Intel Xeon 6973P-C)
+
+| Table | Build | Read per operation, KB | CPU per read, µs | Reads per second | p50 / p95 / p99, ms |
+|---|---|---|---|---|---|
+| uncompressed, **unprotected** | original | 9.2 | 244 (239–270) | 4,533 (4,339–4,882) | 2.9 / 6.8 / 10.3 |
+| uncompressed | patched | 17.4, **1.9 times** | 267 (250–285), +10% | 4,386 (4,217–4,949) | 3.0 / 7.1 / 10.7 |
+| `NoopCompressor` | original | 21.6 | 270 (254–284) | 4,282 (3,991–4,800) | 3.1 / 7.0 / 10.5 |
+| `LZ4Compressor` | original | 21.4 | 268 (254–283) | 4,447 (4,172–4,808) | 3.0 / 7.1 / 10.7 |
+
+**Data in the page cache** (AMD EPYC 7763)
+
+| Table | Build | CPU per read, µs | Reads per second | p50 / p95 / p99, ms |
+|---|---|---|---|---|
+| uncompressed, **unprotected** | original | 307 (293–337) | 3,466 (3,347–3,703) | 3.9 / 8.9 / 13.5 |
+| uncompressed | patched | 299 (269–323), −3% | 3,643 (3,235–4,152) | 3.7 / 8.7 / 13.3 |
+| `NoopCompressor` | original | 322 (319–394) | 3,542 (3,204–3,626) | 3.9 / 9.0 / 13.6 |
+| `LZ4Compressor` | original | 330 (311–341) | 3,451 (3,331–3,601) | 4.0 / 9.3 / 13.8 |
+
+- **The bytes read confirm the measurement on arm64**, 1.9 times here and 1.8 there. Everything else is within the noise: all ranges overlap.
+- How large the noise is can be seen from the compressed tables, which the patch doesn't touch: between the two builds they differ by up to
+  6% in the medians of CPU per read. So −3% is not a gain, and +10% is a sign of a cost but doesn't prove its size. The exact numbers
+  for CPU are those of the quieter Mac above: +8% cached and +4% from disk.
+- Compaction of the uncompressed table took 6.9 (6.3–8.9) CPU seconds originally and 8.5 (7.1–8.8) patched in one part, 4.4 and 4.3 in the
+  other: no established difference.
+- Two cores shared by server, client and system say nothing about the throughput of a real server.
+
 ## Detection
 
 | | Original | Patched |
 |---|---|---|
-| Random faults which gave wrong or missing data (5 seeds, 200 faults) | 99 | 0 |
-| Reads that failed on intact data, before all faults and after undoing them | 0 of 30,000 | 0 of 30,000 |
+| Random faults which gave wrong or missing data, all platforms | 159 of 320 | 0 of 400 |
+| Reads that failed on intact data, before all faults and after undoing them | 0 of 48,000 | 0 of 60,000 |
 
 False alarms were also absent in the healthy phases of all other experiments. One kind is known: files whose `CRC.db` was
 written wrongly by scrub in earlier versions ([limitations](learning/17-known-limitations.md)).
 
-Recovery took 12 to 13 seconds for one node of a tiny table, nearly all of it for restarting the process. It says nothing about
+Recovery took 12 to 13 seconds for one node of a tiny table on the Mac and 25 to 33 on x86, nearly all of it for restarting the process. It says nothing about
 real data sizes.
 
 ## Method
@@ -109,7 +140,7 @@ integritycore bench $B --rounds 5 --rows 600000 --warmup 15 --seconds 20
 integritycore bench $B --rounds 5 --rows 600000 --warmup 10 --seconds 20 --evict-ms 25
 ```
 
-Linux: `linux/run.sh sh runs/bench.sh` (first copy `linux/bench.sh` there), measured for 15 s after a warm-up of 10 s; data in `evidence/linux/bench2-linux-*.json`, 60 measurements.
+x86: parts `bench-disk` and `bench-cached` of `linux/part.sh`; data in `evidence/x86/bench-x86-*.json`. Linux on arm64: `linux/run.sh sh runs/bench.sh` (first copy `linux/bench.sh` there), measured for 15 s after a warm-up of 10 s; data in `evidence/linux/bench2-linux-*.json`, 60 measurements.
 
 A first run with compressed tables as a control was stopped after seven measurements to add the 16 KiB build
 (`bench-pilot.json`). It showed the same difference for uncompressed tables and none for LZ4.
