@@ -28,6 +28,7 @@ Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` (four commits, contain
 | Starting with damaged files | `integritycore run startup`, `rebuild-checksums` | **Verified, with a cost** | the patch adds two ways not to start (limits 2 and 7); LZ4 has both. The way out was tested: both refused nodes start again with 1,000 of 1,000 values correct and `CRC.db` the same as Cassandra's: [trade-offs](03-reliability.md#starting-with-damaged-files) |
 | x86-64 | `.github/workflows/cluster.yml` | **Verified** | every experiment on both builds with a new seed, old files, 68 tests of Cassandra, 60 benchmark measurements: `evidence/x86/` |
 | Cassandra 6.0 | branch `cassandra-6.0`, `b8351da35393` | **Verified** for `propagation`, `compaction`, `random-faults`, `recovery`, `streaming` and the 68 tests | `evidence/x86-6.0/`. The source changes apply unchanged; `NEWS.txt` and `CHANGES.txt` need their own text. They don't apply to 5.0 |
+| Two existing bugs found on the way | `contribution/startup-and-suspect.patch` | **Verified** on trunk | one regression test each: fail on trunk, pass with the fix. A real node: the original refuses its second start, the fixed build starts. With all patches together: 44 tests of the 3 classes concerned, and 2 minutes of `chaos` with 697,742 correct reads, 0 wrong. Around it, 116 tests in 5 classes. The complete regression was not repeated with this patch, nor was 6.0 |
 | Recovery of damaged data | | **Verified** | 40 of 40 cycles brought all values back with the patch, 0 of 31 without |
 | Existing tests of Cassandra | `linux/regression.sh` | **Partially verified** | 397 classes around storage, 3,843 tests, pass; 23 skipped by Cassandra. The complete suites need CI capacity |
 | Fault injection toolkit | `integritycore/` | **Verified** | 40 tests in CI; every run repeatable by seed |
@@ -82,11 +83,11 @@ in whole seconds. It was corrected, and the [performance document](04-performanc
 1. Reads of damaged data fail instead of being repaired by themselves. The operator has to scrub and repair.
 2. A missing `CRC.db` means unchecked reads, with a warning. An empty one, or one with a damaged beginning, stops the node from starting although the data is
    good. `integritycore rebuild-checksums` writes either again if `Digest.crc32` proves the data; checks are never switched off for good.
-3. With `bti`, damage in a partition's header doesn't mark the file as suspect (existing behaviour).
+3. With `bti`, damage in a partition's header doesn't mark the file as suspect: an existing bug, fixed in the same separate patch.
 4. Damage in memory before the checksum is written can't be found.
 5. Cost: small reads from disk on Linux read 1.8 to 1.9 times as much.
-6. A node that is stopped by corruption while starting can leave an unfinished compaction of a system table, and refuse a later start. Existing bug, not
-   fixed here: [related bugs](../contribution/related-bugs.md), 7.
+6. A node that is stopped by corruption while starting can leave an unfinished compaction of a system table, and refuse a later start. This is an existing bug.
+   It is not fixed by the checksum patch but by `contribution/startup-and-suspect.patch`: [related bugs](../contribution/related-bugs.md), 7.
 7. Damaged data met while a node starts now stops it: 34 of 123 starts in two hours of constant damage on x86, LZ4 on the original 13 of 53, uncompressed on the
    original 0 of 66. It needs `sstablescrub` and a repair.
 8. Not tested: own servers, real disks, terabytes, days of load, clusters over several machines.
