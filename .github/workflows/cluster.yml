@@ -1,10 +1,10 @@
-# Real clusters on x86-64: every experiment on Cassandra without and with the patch. Started by hand, because it takes about five hours of machine time.
+# Real clusters on x86-64: every experiment on Cassandra without and with the patch. Started by hand, because it takes about six hours of machine time.
 name: Clusters on x86
 on:
   workflow_dispatch:
     inputs:
       cassandra_ref: { description: "Cassandra commit; empty: the tested one", default: "" }
-      only: { description: "One part only: spread, recover, soak, old-files, java, bench-disk or bench-cached", default: "" }
+      only: { description: "One part only: spread, recover, chaos, soak, old-files, java, bench-disk or bench-cached", default: "" }
 permissions: { contents: read }
 jobs:
   plan:
@@ -15,7 +15,7 @@ jobs:
       - id: p
         env: { ONLY: "${{ inputs.only }}" }
         run: |
-          if [ -n "$ONLY" ]; then echo "parts=$(jq -nc --arg o "$ONLY" '[$o]')"; else echo 'parts=["spread","recover","soak","old-files","java","bench-disk","bench-cached"]'; fi >> "$GITHUB_OUTPUT"
+          if [ -n "$ONLY" ]; then echo "parts=$(jq -nc --arg o "$ONLY" '[$o]')"; else echo 'parts=["spread","recover","chaos","soak","old-files","java","bench-disk","bench-cached"]'; fi >> "$GITHUB_OUTPUT"
   part:
     needs: plan
     strategy: { fail-fast: false, matrix: { part: "${{ fromJSON(needs.plan.outputs.parts) }}" } }

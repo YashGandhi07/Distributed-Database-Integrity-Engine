@@ -154,6 +154,16 @@ def _stress(source: Path, node: Node, profile: Path, *args: str) -> dict:
     return parse_stress(run.stdout)
 
 
+def _only(files, seconds: float = 60) -> Path:
+    """The one file left by a major compaction. Cassandra deletes the replaced files in the background, a moment after it reports success."""
+    end = time.monotonic() + seconds
+    while len(found := files()) != 1:
+        if time.monotonic() > end:
+            raise RuntimeError(f"expected one data file after the compaction, found {len(found)}")
+        time.sleep(0.2)
+    return found[0]
+
+
 def run_once(source: Path, args: argparse.Namespace, compression: str) -> dict:
     root = Path(tempfile.mkdtemp(prefix="integritycore-bench-")) / "cluster"
     options = {"file_cache_enabled": str(args.chunk_cache).lower(), "disk_access_mode": args.disk_access_mode}
@@ -168,7 +178,7 @@ def run_once(source: Path, args: argparse.Namespace, compression: str) -> dict:
                                                     "no-warmup", "-rate", threads))
             node.nodetool("flush", "bench")
             compact = _measured(node, lambda: node.nodetool("compact", "bench", "data") and None)
-            (data,) = node.data_files("bench", "data")
+            data = _only(lambda: node.data_files("bench", "data"))
 
             def read(seconds: int) -> dict:
                 return _stress(source, node, profile, "ops(read=1)", f"duration={seconds}s", "cl=ONE", "no-warmup",

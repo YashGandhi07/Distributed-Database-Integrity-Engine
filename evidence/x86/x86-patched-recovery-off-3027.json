@@ -1,0 +1,161 @@
+{
+ "format": 1,
+ "experiment": "recovery",
+ "label": "x86-patched",
+ "parameters": {
+  "seed": 3027,
+  "compression": "off",
+  "keys": 1500,
+  "cycles": 5
+ },
+ "time": "2026-12-28T00:11:44+00:00",
+ "seconds": 227.6,
+ "environment": {
+  "cassandra_commit": "73e05fc5fc8b2f658b1ea474708235649f367b33",
+  "cassandra_branch": "",
+  "uncommitted_source_changes": false,
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "machine": "x86_64",
+  "python": "3.13.18",
+  "java": "openjdk version \"17.0.21.1\" 2026-11-17"
+ },
+ "checks": {
+  "no wrong data returned": true,
+  "all data back after recovery": true,
+  "all checksums valid after recovery": true
+ },
+ "result": {
+  "cycles": [
+   {
+    "node": 2,
+    "fault_offset": 20480,
+    "reads_while_damaged": {
+     "correct": 1424,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 76,
+     "errors": {
+      "ReadFailure": 76
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [],
+    "scrub_ok": true,
+    "repair_ok": true,
+    "seconds_to_recover": 31.7,
+    "reads_after_recovery": {
+     "correct": 1500,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   },
+   {
+    "node": 2,
+    "fault_offset": 12288,
+    "reads_while_damaged": {
+     "correct": 1424,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 76,
+     "errors": {
+      "ReadFailure": 76
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [],
+    "scrub_ok": true,
+    "repair_ok": true,
+    "seconds_to_recover": 31.2,
+    "reads_after_recovery": {
+     "correct": 1500,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   },
+   {
+    "node": 3,
+    "fault_offset": 28672,
+    "reads_while_damaged": {
+     "correct": 1424,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 76,
+     "errors": {
+      "ReadFailure": 76
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [],
+    "scrub_ok": true,
+    "repair_ok": true,
+    "seconds_to_recover": 31.2,
+    "reads_after_recovery": {
+     "correct": 1500,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   },
+   {
+    "node": 2,
+    "fault_offset": 16384,
+    "reads_while_damaged": {
+     "correct": 1499,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 1,
+     "errors": {
+      "ReadFailure": 1
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [],
+    "scrub_ok": true,
+    "repair_ok": true,
+    "seconds_to_recover": 31.9,
+    "reads_after_recovery": {
+     "correct": 1500,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   },
+   {
+    "node": 2,
+    "fault_offset": 32768,
+    "reads_while_damaged": {
+     "correct": 1424,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 76,
+     "errors": {
+      "ReadFailure": 76
+     }
+    },
+    "online_scrub_ok": true,
+    "failing_after_online_scrub": [],
+    "scrub_ok": true,
+    "repair_ok": true,
+    "seconds_to_recover": 31.8,
+    "reads_after_recovery": {
+     "correct": 1500,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "files_failing_checksums": []
+   }
+  ]
+ }
+}

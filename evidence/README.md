@@ -1,9 +1,29 @@
 # Evidence
 
-`runs/` (macOS) and `linux/` have one record per run: parameters, seed, Cassandra commit, environment and result. Summarise them with
-`integritycore report evidence/runs/*.json`.
+One record per run: parameters, seed, Cassandra commit, environment and result. `integritycore report evidence/*/*.json` summarises them,
+`python evidence/totals.py` adds them up.
 
-Labels: `original` is trunk `c2432d3e5ce6`, `patched` has the first commit of the patch (64 KiB chunks), `patched16` two commits. `linux-patched-final` has all four, tree `8890aacaf2`; the streaming and recovery runs of seed 1 and 11 as well.
+| Folder | Where it ran |
+|---|---|
+| `runs/` | macOS, Apple M5 |
+| `linux/` | Linux on arm64, in Docker on the same Mac |
+| `x86/` | Linux on x86-64, GitHub's machines with 2 cores and 8 GB (`.github/workflows/cluster.yml`) |
+| `x86-6.0/` | the same, with the branch `cassandra-6.0` at `b8351da35393` instead of trunk |
+
+`totals.py` today:
+
+```
+original, lz4: 3 runs, 3 hold every check; 6,000 verified reads: 3,759 correct, 0 wrong, 0 missing, 2,241 failed; recovered 0 of 0 cycles
+original, noop: 7 runs, 7 hold every check; 285,674 verified reads: 270,043 correct, 0 wrong, 0 missing, 15,631 failed; recovered 1 of 1 cycles
+original, off: 32 runs, 1 hold every check; 2,252,008 verified reads: 2,232,632 correct, 1,617 wrong, 1,329 missing, 16,430 failed; recovered 0 of 31 cycles
+patched: 58 runs, 58 hold every check; 13,169,829 verified reads: 12,646,151 correct, 0 wrong, 0 missing, 523,678 failed; recovered 40 of 40 cycles
+all: 15,713,511 verified reads; 129,490,333 benchmark reads
+```
+
+Reads fail in these runs because data was damaged on purpose. Runs that failed themselves have no record: two soaks, see [reliability](../docs/03-reliability.md).
+
+Labels: `original` is trunk `c2432d3e5ce6`, `patched` has the first commit of the patch (64 KiB chunks), `patched16` two commits. `linux-patched-final` has all four, tree `8890aacaf2`; the streaming and recovery runs of seed 1 and 11 as well. On x86 both
+builds are made from the public source and `contribution/CASSANDRA-12682.patch`; on trunk the script stops unless the result is that tree.
 The records of `patched` name the commit before its message and `NEWS.txt` were amended; its source code is the same.
 
 Logs of the Java tests are large and stay local (`evidence/*.log`, not in git).

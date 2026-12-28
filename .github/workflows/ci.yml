@@ -19,7 +19,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install -e ".[dev]"
       - run: pytest -q
-      - run: integritycore report evidence/runs/*.json evidence/linux/*.json > /dev/null   # every stored record can still be read
+      - run: integritycore report evidence/*/*.json > /dev/null   # every stored record can still be read
+      - run: python evidence/totals.py
 
   safety:
     runs-on: ubuntu-latest

@@ -27,11 +27,17 @@ def test_propagation_verdict(reads, on_disk, ok):
 
 
 def test_wrong_chaos_read_violates():
-    assert not all(experiments.verdict("chaos", {"counts": {"reads_wrong": 1, "reads_correct": 9, "writes_ok": 1}}).values())
+    assert not all(experiments.verdict("chaos", {"counts": {"reads_wrong": 1, "reads_correct": 9, "writes_ok": 1}, "events": []}).values())
+
+
+def test_chaos_without_damage_proves_nothing():
+    served = {"reads_correct": 9, "writes_ok": 1}
+    assert all(experiments.verdict("chaos", {"counts": served, "events": [{"action": "corrupt"}]}).values())
+    assert not all(experiments.verdict("chaos", {"counts": served, "events": [{"action": "restart"}]}).values())
 
 
 def test_a_run_that_served_nothing_does_not_pass():
-    assert not all(experiments.verdict("chaos", {"counts": {}}).values())
+    assert not all(experiments.verdict("chaos", {"counts": {}, "events": []}).values())
 
 
 def test_records_are_never_overwritten(tmp_path):
@@ -88,3 +94,21 @@ def test_usage_measures_this_process():
         pass
     after = bench.usage(os.getpid())
     assert 0.2 <= after["cpu_s"] - before["cpu_s"] < 2 and after["rss_mb"] > 5
+
+
+def test_the_benchmark_waits_until_replaced_files_are_gone():
+    seen = iter([["old", "new"], ["new"]])
+    assert bench._only(lambda: next(seen)) == "new"
+    with pytest.raises(RuntimeError, match="found 2"):
+        bench._only(lambda: ["a", "b"], seconds=0)
+
+
+def test_only_unfinished_transactions_are_cleared(tmp_path):
+    table = tmp_path / "types-1"
+    table.mkdir()
+    for name in ("pa-1-big-Data.db", "pa-10-big-Data.db", "pa-2-big-Data.db"):
+        (table / name).touch()
+    (table / "pa_txn_compaction_a.log").write_text(f"ADD:[{table}/pa-1-big-,0,8][1]\nREMOVE:[{table}/pa-2-big-,5,8][2]\n")
+    (table / "pa_txn_compaction_b.log").write_text(f"ADD:[{table}/pa-10-big-,0,8][1]\nCOMMIT:[,0,0][2]\n")
+    assert experiments.clear_unfinished_transactions(tmp_path) == 1
+    assert {f.name for f in table.iterdir()} == {"pa-10-big-Data.db", "pa-2-big-Data.db", "pa_txn_compaction_b.log"}

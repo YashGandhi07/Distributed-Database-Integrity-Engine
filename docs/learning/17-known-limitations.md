@@ -18,12 +18,14 @@
 
 ## Of the evidence
 
-1. One laptop (Apple M5), with macOS and with Linux in Docker. Production is servers, mostly x86, with other disks and file systems.
-2. Hours, not months. No soak test, no terabytes, three nodes at most.
+1. One laptop (Apple M5), with macOS and with Linux in Docker, and small shared x86 machines at GitHub. Production is servers with other
+   disks and file systems.
+2. Hours, not months. One hour of soak at most, no terabytes, three nodes at most.
 3. Network partitions are simulated inside one process, by dropping messages.
 4. The load generator shares the machine with the server, so throughput is not that of a server.
 5. Only the storage-related part of Cassandra's tests was run.
-6. Uncompressed files of 4.0.21, 4.1.12 and 5.0.9 were tested. Those of 3.x were not.
+6. Uncompressed files of 4.0.21, 4.1.12 and 5.0.9 were tested. Those of 3.x were not. The patch itself was run on trunk and
+   6.0; it does not apply to 5.0.
 7. We say nothing about how often corruption happens in reality.
 
 ## Questions
@@ -40,6 +42,6 @@ detect it?
 <details><summary>Answers</summary>
 
 1. No. New damage of data files is found when read. Old, laundered damage has valid checksums.
-2. There are several good answers. A run on x86 servers with real disks removes the most doubt; the complete CI of Cassandra comes next.
+2. There are several good answers. A run on real servers with real disks removes the most doubt; the complete CI of Cassandra comes next.
 3. Someone will find them. It is better if it was you. And it shows exactly how far the claims go.
 </details>

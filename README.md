@@ -12,15 +12,16 @@ everything from the beginning.
 |---|---|---|
 | Wrong answers after damaging 10 values on one of three replicas | 10 | 0 |
 | Replicas damaged afterwards | 3 | 1 |
-| Random faults that silently gave wrong or missing data | 99 of 200 | 0 of 200 |
+| Random faults that silently gave wrong or missing data | 159 of 320 | 0 of 400 |
 | Damaged values hidden by compaction | 10 of 10 | 0 |
+| Cycles of damage and recovery that brought all data back | 0 of 31 | 40 of 40 |
 
 The price: reads of damaged data fail, a small read costs about 8% more CPU (23% for files written before the patch), and on Linux
-it reads 1.8 times as much from disk. New tables don't need any of this: compression, the default, always checked. The patch
+it reads 1.8 to 1.9 times as much from disk. New tables don't need any of this: compression, the default, always checked. The patch
 protects tables that were made without it, including the files they already have.
 [Reliability](docs/03-reliability.md) · [Performance](docs/04-performance.md)
 
-**Status:** research project, tested on one Mac, on Linux in Docker, and in part on an x86 machine at GitHub. The patch has not been submitted to or reviewed by the Cassandra project.
+**Status:** research project, tested on one Mac, on Linux in Docker and on x86 machines at GitHub, with Cassandra trunk and 6.0. The patch has not been submitted to or reviewed by the Cassandra project.
 Do not use it in production. The issues were found by others; see [research](docs/01-research.md) for credits.
 
 ## Setup
@@ -46,7 +47,7 @@ integritycore run propagation --source upstream/cassandra-patched --label patche
 integritycore run --help                 # compaction, random-faults, recovery, streaming, chaos
 integritycore replay evidence/runs/original-propagation-off-1.json --source upstream/cassandra
 integritycore verify /path/to/table      # read-only checksum check without Cassandra
-integritycore report evidence/runs/*.json
+integritycore report evidence/*/*.json
 integritycore bench --build original=upstream/cassandra --build patched=upstream/cassandra-patched
 ```
 

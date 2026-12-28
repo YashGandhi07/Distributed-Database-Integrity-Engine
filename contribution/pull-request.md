@@ -32,6 +32,8 @@ New: `SilentCorruptionTest` (`big` and `bti`; 13 of 16 fail without the patch), 
 network partition), `ChecksummedChunkReaderTest`. `CompressedSequentialWriterTest` now checks the digest. Four existing classes damage uncompressed files to test the *parser*; they now set
 `crc_check_chance = 0` for this.
 
+The source changes also apply to `cassandra-6.0`, where the new tests and the cluster experiments pass on x86-64, too.
+
 397 test classes around storage, compaction, streaming, repair and tools (3,843 tests) pass on Linux, JDK 17. **Not run: the complete CI.**
 
 ### Cost
