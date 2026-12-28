@@ -360,6 +360,48 @@ def chaos(cluster: Cluster, seed: int, compression: str = "off", keys: int = 500
     return {"counts": dict(counts), "wrong_reads": wrong, "events": events}
 
 
+def startup(cluster: Cluster, seed: int, compression: str = "off", keys: int = 1000) -> dict:
+    """Does a node start with a damaged data file, or a damaged file of checksums (CRC.db, or CompressionInfo.db if the table is compressed)?"""
+    data, node, cases = Dataset(seed, keys), cluster[1], []
+    with cluster.connect() as session:
+        create_table(session, compression, 1)
+        load(session, data)
+    _flush(cluster)
+    node.nodetool("drain")
+    node.stop()
+    (path,) = node.data_files(KEYSPACE, TABLE)
+    sums = path.with_name(path.name.replace("Data.db", "CRC.db" if compression == "off" else "CompressionInfo.db"))
+    intact = {f: f.read_bytes() for f in path.parent.iterdir() if f.is_file()}
+    faults.check_target(path)
+    whole = intact[sums]
+    damage = {"nothing": None, "a value in the data": (path, intact[path].replace(b":", b";", 1)), "checksums missing": (sums, None),
+              "checksums empty": (sums, b""), "first bytes of the checksums": (sums, bytes(4 * [255]) + whole[4:]),
+              "half of the checksums cut off": (sums, whole[:len(whole) // 2]), "last checksum": (sums, whole[:-1] + bytes([whole[-1] ^ 1]))}
+    for name, change in damage.items():
+        if change:
+            change[0].unlink() if change[1] is None else change[0].write_bytes(change[1])
+        before, started = (node.root / "console.log").stat().st_size, time.monotonic()
+        case = {"damaged": name, "started": True}
+        try:
+            node.start()
+            case["seconds"] = round(time.monotonic() - started, 1)
+            with cluster.connect() as session:
+                case["reads"] = read_all(session, data, ConsistencyLevel.ALL)
+        except NodeExited:
+            case["started"] = False
+        with (node.root / "console.log").open("rb") as f:
+            f.seek(before)
+            case["errors"] = sorted(set(re.findall(r"\w+(?:Exception|Error)(?=:)", f.read().decode(errors="replace"))))
+        node.kill()
+        for f in path.parent.iterdir():
+            if f.is_file():
+                f.unlink()
+        for f, content in intact.items():
+            f.write_bytes(content)
+        cases.append(case)
+    return {"cases": cases}
+
+
 def compatibility(old: Path, old_java: Path | None, source: Path, root: Path, seed: int, keys: int = 5000) -> dict:
     """Let a released version write an uncompressed table, import its files into `source`, read them, then damage them."""
     data = Dataset(seed, keys)
@@ -382,8 +424,8 @@ def compatibility(old: Path, old_java: Path | None, source: Path, root: Path, se
     return {"files": written, "offline_checksums_ok": offline, "reads_intact": intact, "reads_damaged": damaged}
 
 
-EXPERIMENTS = {f.__name__.replace("_", "-"): f for f in (propagation, compaction, random_faults, recovery, streaming, chaos)}
-CLUSTER_SIZE = {"compaction": 1, "random-faults": 1}
+EXPERIMENTS = {f.__name__.replace("_", "-"): f for f in (propagation, compaction, random_faults, recovery, streaming, chaos, startup)}
+CLUSTER_SIZE = {"compaction": 1, "random-faults": 1, "startup": 1}
 
 
 def _no_copies(r: dict, damaged_node: int) -> bool:
@@ -413,6 +455,9 @@ CHECKS = {
         "no wrong data returned": lambda r: all(c["reads_while_damaged"]["wrong"] == 0 for c in r["cycles"]),
         "all data back after recovery": lambda r: all(_complete(c["reads_after_recovery"]) for c in r["cycles"]),
         "all checksums valid after recovery": lambda r: all(not c["files_failing_checksums"] for c in r["cycles"])},
+    "startup": {
+        "an intact node starts": lambda r: r["cases"][0]["started"] and _complete(r["cases"][0]["reads"]),
+        "no wrong data returned": lambda r: all(c["reads"]["wrong"] == 0 for c in r["cases"] if c["started"])},
     "compatibility": {
         "old files are readable": lambda r: _complete(r["reads_intact"]),
         "no wrong data returned": lambda r: r["reads_damaged"]["wrong"] == 0},

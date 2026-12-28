@@ -112,3 +112,12 @@ def test_only_unfinished_transactions_are_cleared(tmp_path):
     (table / "pa_txn_compaction_b.log").write_text(f"ADD:[{table}/pa-10-big-,0,8][1]\nCOMMIT:[,0,0][2]\n")
     assert experiments.clear_unfinished_transactions(tmp_path) == 1
     assert {f.name for f in table.iterdir()} == {"pa-10-big-Data.db", "pa-2-big-Data.db", "pa_txn_compaction_b.log"}
+
+
+def test_startup_is_judged_by_the_intact_node_and_by_wrong_reads():
+    def case(started=True, wrong=0):
+        reads = {"correct": 5 - wrong, "wrong": wrong, "missing": 0, "failed": 0}
+        return {"damaged": "x", "started": started} | ({"reads": reads} if started else {})
+    assert all(experiments.verdict("startup", {"cases": [case(), case(started=False)]}).values())
+    assert not all(experiments.verdict("startup", {"cases": [case(), case(wrong=1)]}).values())
+    assert "refuses to start" in report._startup({"cases": [case(started=False)]})

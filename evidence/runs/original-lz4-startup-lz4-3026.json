@@ -1,0 +1,114 @@
+{
+ "format": 1,
+ "experiment": "startup",
+ "label": "original-lz4",
+ "parameters": {
+  "seed": 3026,
+  "compression": "lz4",
+  "keys": 1000
+ },
+ "time": "2026-12-28T03:04:02+00:00",
+ "seconds": 30.3,
+ "environment": {
+  "cassandra_commit": "c2432d3e5ce6734d5fd0228838b1ee3db2dd5459",
+  "cassandra_branch": "trunk",
+  "uncommitted_source_changes": false,
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "python": "3.14.7",
+  "java": "openjdk version \"17.0.20.1\" 2026-08-18"
+ },
+ "checks": {
+  "an intact node starts": true,
+  "no wrong data returned": true
+ },
+ "result": {
+  "cases": [
+   {
+    "damaged": "nothing",
+    "started": true,
+    "seconds": 2.8,
+    "reads": {
+     "correct": 1000,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "errors": []
+   },
+   {
+    "damaged": "a value in the data",
+    "started": true,
+    "seconds": 3.8,
+    "reads": {
+     "correct": 924,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 76,
+     "errors": {
+      "ReadFailure": 76
+     }
+    },
+    "errors": [
+     "NullPointerException",
+     "RuntimeException"
+    ]
+   },
+   {
+    "damaged": "checksums missing",
+    "started": false,
+    "errors": [
+     "CorruptSSTableException",
+     "NoSuchFileException"
+    ]
+   },
+   {
+    "damaged": "checksums empty",
+    "started": false,
+    "errors": [
+     "CorruptSSTableException",
+     "EOFException"
+    ]
+   },
+   {
+    "damaged": "first bytes of the checksums",
+    "started": false,
+    "errors": [
+     "CorruptSSTableException",
+     "EOFException"
+    ]
+   },
+   {
+    "damaged": "half of the checksums cut off",
+    "started": false,
+    "errors": [
+     "CorruptSSTableException",
+     "EOFException",
+     "IOException"
+    ]
+   },
+   {
+    "damaged": "last checksum",
+    "started": true,
+    "seconds": 3.2,
+    "reads": {
+     "correct": 902,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 98,
+     "errors": {
+      "ReadFailure": 98
+     }
+    },
+    "errors": [
+     "CorruptBlockException",
+     "CorruptSSTableException",
+     "IOException",
+     "NullPointerException",
+     "RuntimeException"
+    ]
+   }
+  ]
+ }
+}
