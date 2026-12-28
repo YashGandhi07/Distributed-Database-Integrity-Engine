@@ -1,4 +1,4 @@
-# IntegrityCore
+# IntegrityCore: Distributed Database Integrity Engine
 
 Finding and fixing silent data corruption in Apache Cassandra.
 
