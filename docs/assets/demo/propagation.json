@@ -1,0 +1,32 @@
+[
+ {
+  "command": "integritycore run propagation --source upstream/cassandra --label original --seed 1",
+  "chunks": [
+   [
+    24.35,
+    "| Build | Experiment | Parameters | Result | Checks |\r\n|---|---|---|---|---|\r\n| original | propagation | seed=1, compression=off, keys=2000, corruptions=10, greater=True, cl=ALL | 10 corrupted; reads: 1990 correct, 10 wrong, 0 failed; corrupt values on nodes 1, 2, 3: 10, 10, 10 | VIOLATED: no wrong data returned; healthy replicas not overwritten |\r\n\r\nsaved runs/original-propagation-off-1-3.json\r\n"
+   ],
+   [
+    24.38,
+    ""
+   ]
+  ],
+  "status": 1,
+  "seconds": 24.4
+ },
+ {
+  "command": "integritycore run propagation --source upstream/cassandra-patched16 --label patched --seed 1",
+  "chunks": [
+   [
+    22.28,
+    "| Build | Experiment | Parameters | Result | Checks |\r\n|---|---|---|---|---|\r\n| patched | propagation | seed=1, compression=off, keys=2000, corruptions=10, greater=True, cl=ALL | 10 corrupted; reads: 1422 correct, 0 wrong, 578 failed; corrupt values on nodes 1, 2, 3: 10, 0, 0 | pass |\r\n\r\nsaved runs/patched-propagation-off-1-3.json\r\n"
+   ],
+   [
+    22.31,
+    ""
+   ]
+  ],
+  "status": 0,
+  "seconds": 22.3
+ }
+]

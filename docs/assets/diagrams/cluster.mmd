@@ -1,0 +1,21 @@
+flowchart LR
+  subgraph T["integritycore (Python)"]
+    direction TB
+    W["workload<br/>knows the right value of every key"]
+    F["faults<br/>reversible damage to files"]
+    S["sstable<br/>checks files without Cassandra"]
+    R["report<br/>JSON record per run"]
+  end
+  subgraph C["Cassandra cluster: three real processes on 127.0.0.1, replication factor 3"]
+    direction TB
+    N1["node 1<br/>Data.db + CRC.db"]
+    N2["node 2<br/>Data.db + CRC.db"]
+    N3["node 3<br/>Data.db + CRC.db"]
+    N1 <-->|"replication, read repair, streaming"| N2
+    N2 <--> N3
+  end
+  W -->|"CQL: write, read, compare"| C
+  F -->|"damage the files of one replica"| C
+  C -->|"files after the run"| S
+  W --> R
+  S --> R
