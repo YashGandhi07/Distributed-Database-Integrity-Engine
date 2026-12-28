@@ -29,7 +29,7 @@ A box is ticked only when there is evidence for it.
 - [x] Files of 4.0, on Linux
 
 ## Phase 5: toolkit
-- [x] Fault injection, offline verification, clusters, replay, benchmark, reports, command line, 36 tests
+- [x] Fault injection, offline verification, clusters, replay, benchmark, reports, command line, 37 tests
 - [x] CI configuration written
 - [x] CI executed on GitHub, with lint, secret scan and dependency check
 - [x] PersonalCloud connector, independent of Cassandra

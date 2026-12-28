@@ -10,7 +10,7 @@ submitted to Apache. What was verified, and how: [the audit](FINAL_ENGINEERING_A
 | Patch, 4 commits | `contribution/*.patch`; branch `CASSANDRA-12682-16k/trunk` in `upstream/cassandra-patched16` | complete, own tests pass |
 | Patch, first commit only | branch `CASSANDRA-12682/trunk` in `upstream/cassandra-patched` | complete, used for comparison |
 | Unmodified Cassandra | `upstream/cassandra`, trunk `c2432d3e5ce6`, plus our untracked tests | reference |
-| Toolkit | `integritycore/`, `tests/` | complete, 36 tests |
+| Toolkit | `integritycore/`, `tests/` | complete, 37 tests |
 | Evidence | `evidence/*/*.json` | committed; `python evidence/totals.py` adds it up |
 | Lessons | `docs/learning/` | 20 |
 
@@ -79,6 +79,7 @@ one place to keep correct.
 | No measurement of disk reads without administrator rights | `purge` needs them | `msync(MS_INVALIDATE)` for one file |
 | The benchmark crashed on x86 | Cassandra deletes replaced files a moment after the compaction reports success | wait until one file is left |
 | `chaos` passed on x86 without damaging anything | a restart takes most of a minute there, so 60 seconds had two events | a run without damage is a violation now; 15 minutes on x86 |
+| A node refused to start after 46 and 54 minutes of the soak on x86 | a forced exit during a compaction in `system_schema`; an existing bug of Cassandra, reproduced on the original ([related bugs](../contribution/related-bugs.md), 7) | the toolkit removes the unfinished transaction as an operator would, and records it |
 | 4.0.21 does not start | its JNA has no library for Apple silicon | run on Linux |
 
 ## Open work, in order of value

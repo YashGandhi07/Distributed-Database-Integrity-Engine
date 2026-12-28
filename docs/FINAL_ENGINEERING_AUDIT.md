@@ -29,7 +29,7 @@ Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` (four commits, contain
 | Cassandra 6.0 | branch `cassandra-6.0`, `b8351da35393` | **Verified** for `propagation`, `compaction`, `random-faults`, `recovery`, `streaming` and the 68 tests | `evidence/x86-6.0/`. The source changes apply unchanged; `NEWS.txt` and `CHANGES.txt` need their own text. They don't apply to 5.0 |
 | Recovery of damaged data | | **Verified** | 40 of 40 cycles brought all values back with the patch, 0 of 31 without |
 | Existing tests of Cassandra | `linux/regression.sh` | **Partially verified** | 397 classes around storage, 3,843 tests, pass; 23 skipped by Cassandra. The complete suites need CI capacity |
-| Fault injection toolkit | `integritycore/` | **Verified** | 36 tests in CI; every run repeatable by seed |
+| Fault injection toolkit | `integritycore/` | **Verified** | 37 tests in CI; every run repeatable by seed |
 | Benchmarks | `docs/04-performance.md` | **Partially verified** | one Mac (macOS, and Linux in Docker) and shared x86 machines; no real servers. 60 measurements on each Linux with exact CPU times: original, patched, `NoopCompressor`, LZ4 |
 | PersonalCloud connector | `integritycore/cloud.py` | **Verified** | `tests/test_cloud.py` in CI; 27 December against the live server: 42 correct, 0 wrong, 3 not yet in a backup |
 | Reads that repair damage by themselves | | **Not implemented** | a damaged read fails; the operator scrubs and repairs |
@@ -39,7 +39,7 @@ Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` (four commits, contain
 ## Commands
 
 ```bash
-pytest -q                                                        # 36 passed
+pytest -q                                                        # 37 passed
 linux/run.sh setup                                               # copies the built trees into a Docker volume
 linux/run.sh integritycore run propagation --source upstream/cassandra-patched --seed 2026
 linux/regression.sh cassandra-patched16 3                        # 397 classes, about 80 minutes
@@ -56,7 +56,7 @@ The patch was applied with `git am` to a clean checkout of `c2432d3e5ce6`; the r
 |---|---|
 | Patch, source | 13 files, 432 lines added, 18 removed |
 | Patch, tests | 8 files, 871 lines added, 3 removed |
-| Toolkit with tests and scripts | 1,927 lines |
+| Toolkit with tests and scripts | 2,059 lines |
 | Repeated code (jscpd) | 0% |
 | Complexity (radon) | average 2.8; the highest is `cloud.verify`, 15. The former command line `main` (34), `verdict` (24) and the report were split; all 70 stored records give the same text and checks as before |
 | Coverage of the unit tests | 53%. Faults, file checks, reports and the connector 91 to 97%; clusters, experiments and benchmarks 15 to 43%, because they need real Cassandra processes and are exercised by the recorded runs instead |

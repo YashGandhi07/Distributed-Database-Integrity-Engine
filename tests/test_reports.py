@@ -101,3 +101,14 @@ def test_the_benchmark_waits_until_replaced_files_are_gone():
     assert bench._only(lambda: next(seen)) == "new"
     with pytest.raises(RuntimeError, match="found 2"):
         bench._only(lambda: ["a", "b"], seconds=0)
+
+
+def test_only_unfinished_transactions_are_cleared(tmp_path):
+    table = tmp_path / "types-1"
+    table.mkdir()
+    for name in ("pa-1-big-Data.db", "pa-10-big-Data.db", "pa-2-big-Data.db"):
+        (table / name).touch()
+    (table / "pa_txn_compaction_a.log").write_text(f"ADD:[{table}/pa-1-big-,0,8][1]\nREMOVE:[{table}/pa-2-big-,5,8][2]\n")
+    (table / "pa_txn_compaction_b.log").write_text(f"ADD:[{table}/pa-10-big-,0,8][1]\nCOMMIT:[,0,0][2]\n")
+    assert experiments.clear_unfinished_transactions(tmp_path) == 1
+    assert {f.name for f in table.iterdir()} == {"pa-10-big-Data.db", "pa-2-big-Data.db", "pa_txn_compaction_b.log"}

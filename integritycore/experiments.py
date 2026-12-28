@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+import re
 import shutil
 import threading
 import time
@@ -219,6 +220,22 @@ class _History:
         self.acked, self.attempted = [0] * keys, [0] * keys
 
 
+def clear_unfinished_transactions(schema: Path) -> int:
+    """A process that dies while a table of system_schema is compacted leaves a log without COMMIT. Cassandra never cleans this keyspace up,
+    and refuses to start once the replaced files are gone (contribution/related-bugs.md, 7). Delete the unfinished output and the log by hand."""
+    found = 0
+    for log in schema.glob("*/*_txn_*.log"):
+        text = log.read_text()
+        if "COMMIT:[" in text or "ABORT:[" in text:
+            continue
+        for prefix in re.findall(r"^ADD:\[(.+?),", text, re.M):
+            for file in log.parent.glob(Path(prefix).name + "*"):
+                file.unlink()
+        log.unlink()
+        found += 1
+    return found
+
+
 def chaos(cluster: Cluster, seed: int, compression: str = "off", keys: int = 5000, seconds: int = 60) -> dict:
     """Concurrent QUORUM reads and writes while one replica at a time is corrupted, crashed, paused or compacted.
 
@@ -274,11 +291,18 @@ def chaos(cluster: Cluster, seed: int, compression: str = "off", keys: int = 500
 
     def start(node) -> str:
         """With disk_failure_policy 'stop' a node exits if it meets corruption while starting. Do what an operator would."""
+        console = node.root / "console.log"
+        before = console.stat().st_size
         try:
             node.start()
             return ""
         except NodeExited:
-            if "CorruptSSTableException" not in (node.root / "console.log").read_text(errors="replace"):
+            with console.open("rb") as f:
+                f.seek(before)
+                reason = f.read().decode(errors="replace")  # of this start only
+            if "inconsistent disk state for transaction" in reason and clear_unfinished_transactions(node.root / "data/system_schema"):
+                return " (refused to start, unfinished system compaction; removed)" + start(node)
+            if "CorruptSSTableException" not in reason:
                 raise
             node.tool("sstablescrub", "-s", KEYSPACE, TABLE)
             node.start()
