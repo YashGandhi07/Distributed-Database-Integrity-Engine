@@ -10,6 +10,7 @@ cp -R upstream/cassandra upstream/patched
 me=(-c user.name=test -c user.email=test@test.invalid)
 if [ "$ref" = "$base" ]; then git -C upstream/patched "${me[@]}" am -q ../../contribution/CASSANDRA-12682.patch
 else # another version: the same source changes; its two change logs differ, of course
+  git -C upstream/patched update-index -q --refresh # the copy has new timestamps
   git -C upstream/patched apply --index --exclude=CHANGES.txt --exclude=NEWS.txt ../../contribution/CASSANDRA-12682.patch
   git -C upstream/patched "${me[@]}" commit -qm "CASSANDRA-12682 on $ref"
 fi
