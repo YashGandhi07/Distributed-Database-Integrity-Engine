@@ -107,6 +107,25 @@ wrong, but the node needs an operator. **With the patch this can now happen to u
 
 Files of 4.0.21, 4.1.12 and 5.0.9 were read by patched trunk there, too: 5,000 of 5,000 correct each; after damage 0 wrong and 1,435 failed.
 
+### Starting with damaged files
+
+`integritycore run startup`: one node, 1,000 values, one file damaged while the node is stopped (macOS, seed 3026).
+
+| Damaged | Uncompressed, original | Uncompressed, patched | LZ4, original |
+|---|---|---|---|
+| nothing | starts | starts | starts |
+| a value in the data | starts, **1 wrong** | starts, 76 reads fail | starts, 76 reads fail |
+| file of checksums missing | starts | starts, with a warning, without checks | **refuses** |
+| file of checksums empty | starts | **refuses** | **refuses** |
+| first bytes of the checksums | starts | **refuses** | **refuses** |
+| half of the checksums cut off | starts | starts, 549 reads fail | **refuses** |
+| last checksum | starts | starts, 23 reads fail | starts, 98 reads fail |
+
+The file of checksums is `CRC.db`, or `CompressionInfo.db` for LZ4. **So the patch adds a risk: with an empty or damaged beginning of `CRC.db` the node
+doesn't start, although the data is intact.** The original never opens that file. Compressed tables have always had the same risk, and more of it.
+Way out: delete that one `CRC.db`. The node then starts, the row "missing", and reads that file unchecked until compaction or
+`nodetool upgradesstables -a` writes it again. First make sure with `sstableverify` on a copy, or by comparing with another replica, that the data itself is good.
+
 ## What it costs in availability
 
 **A damaged replica now fails reads instead of lying.** One damaged byte makes 64 KiB of that replica unreadable. The files
