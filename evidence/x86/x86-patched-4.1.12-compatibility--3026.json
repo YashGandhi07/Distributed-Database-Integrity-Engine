@@ -1,0 +1,46 @@
+{
+ "format": 1,
+ "experiment": "compatibility",
+ "label": "x86-patched-4.1.12",
+ "parameters": {
+  "seed": 3026,
+  "old": "apache-cassandra-4.1.12"
+ },
+ "time": "2026-12-27T23:54:22+00:00",
+ "seconds": 33.2,
+ "environment": {
+  "cassandra_commit": "4cd8027555ee37f10db6c4f3ae641a5156d1ad30",
+  "cassandra_branch": "",
+  "uncommitted_source_changes": false,
+  "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+  "machine": "x86_64",
+  "python": "3.13.18",
+  "java": "openjdk version \"17.0.21.1\" 2026-11-17"
+ },
+ "checks": {
+  "old files are readable": true,
+  "no wrong data returned": true
+ },
+ "result": {
+  "files": [
+   "nb-1-big-Data.db"
+  ],
+  "offline_checksums_ok": true,
+  "reads_intact": {
+   "correct": 5000,
+   "wrong": 0,
+   "missing": 0,
+   "failed": 0,
+   "errors": {}
+  },
+  "reads_damaged": {
+   "correct": 3565,
+   "wrong": 0,
+   "missing": 0,
+   "failed": 1435,
+   "errors": {
+    "ReadFailure": 1435
+   }
+  }
+ }
+}

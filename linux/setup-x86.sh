@@ -7,6 +7,11 @@ base=c2432d3e5ce6734d5fd0228838b1ee3db2dd5459 tested=3b710537e852363ad6cead41bf2
 git clone -q --recurse-submodules https://github.com/apache/cassandra.git upstream/cassandra
 git -C upstream/cassandra checkout -q --recurse-submodules "$ref"
 cp -R upstream/cassandra upstream/patched
-git -C upstream/patched -c user.name=test -c user.email=test@test.invalid am -q ../../contribution/CASSANDRA-12682.patch
+me=(-c user.name=test -c user.email=test@test.invalid)
+if [ "$ref" = "$base" ]; then git -C upstream/patched "${me[@]}" am -q ../../contribution/CASSANDRA-12682.patch
+else # another version: the same source changes; its two change logs differ, of course
+  git -C upstream/patched apply --index --exclude=CHANGES.txt --exclude=NEWS.txt ../../contribution/CASSANDRA-12682.patch
+  git -C upstream/patched "${me[@]}" commit -qm "CASSANDRA-12682 on $ref"
+fi
 if [ "$ref" = "$base" ]; then [ "$(git -C upstream/patched rev-parse 'HEAD^{tree}')" = "$tested" ] || { echo "not the tested source" >&2; exit 1; }; echo "patched source is the tested one"; fi
 for t in cassandra patched; do (cd "upstream/$t" && ant -q jar > build.log 2>&1 || { tail -40 build.log; exit 1; }); done
