@@ -20,7 +20,7 @@
 
 1. One laptop (Apple M5), with macOS and with Linux in Docker, and small shared x86 machines at GitHub. Production is servers with other
    disks and file systems.
-2. Hours, not months. No soak test, no terabytes, three nodes at most.
+2. Hours, not months. One hour of soak at most, no terabytes, three nodes at most.
 3. Network partitions are simulated inside one process, by dropping messages.
 4. The load generator shares the machine with the server, so throughput is not that of a server.
 5. Only the storage-related part of Cassandra's tests was run.

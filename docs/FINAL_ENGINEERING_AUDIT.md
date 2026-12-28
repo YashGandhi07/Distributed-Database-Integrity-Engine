@@ -1,6 +1,6 @@
 # Final engineering audit
 
-27 December 2026. Written by the project about itself; nobody outside has reviewed it. Status words:
+28 December 2026. Written by the project about itself; nobody outside has reviewed it. Status words:
 
 - **Verified:** ran, with the evidence named
 - **Partially verified:** works, but not everything was tried
@@ -24,7 +24,7 @@ Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` (four commits, contain
 | Damage isn't copied by read repair | | **Verified** | `propagation`, `CorruptionPropagationTest`, also during a partition |
 | Compaction doesn't hide damage | | **Verified** | `compaction`: 10 of 10 hidden on trunk, 0 patched |
 | Streaming and full repair | | **Verified** | `streaming`: 10 wrong on trunk, 0 patched; repair reports an error |
-| Crash recovery, restarts | | **Verified** | `chaos`: Linux 0 wrong of 212,643; macOS 0 of 2,984,616 in ten minutes |
+| Crash recovery, restarts | | **Verified** | `chaos`: with the patch 0 wrong in every run: one hour on x86 with 111 faults, 1,830,054 correct reads; 15 minutes on macOS with 191 faults, 4,520,856. Without it 234 wrong in 15 minutes on x86 |
 | x86-64 | `.github/workflows/cluster.yml` | **Verified** | every experiment on both builds with a new seed, old files, 68 tests of Cassandra, 60 benchmark measurements: `evidence/x86/` |
 | Cassandra 6.0 | branch `cassandra-6.0`, `b8351da35393` | **Verified** for `propagation`, `compaction`, `random-faults`, `recovery`, `streaming` and the 68 tests | `evidence/x86-6.0/`. The source changes apply unchanged; `NEWS.txt` and `CHANGES.txt` need their own text. They don't apply to 5.0 |
 | Recovery of damaged data | | **Verified** | 40 of 40 cycles brought all values back with the patch, 0 of 31 without |
@@ -83,7 +83,9 @@ in whole seconds. It was corrected, and the [performance document](04-performanc
 3. With `bti`, damage in a partition's header doesn't mark the file as suspect (existing behaviour).
 4. Damage in memory before the checksum is written can't be found.
 5. Cost: small reads from disk on Linux read 1.8 to 1.9 times as much.
-6. Not tested: own servers, real disks, terabytes, days of load, clusters over several machines.
+6. A node that is stopped by corruption while starting can leave an unfinished compaction of a system table, and refuse a later start. Existing bug, not
+   fixed here: [related bugs](../contribution/related-bugs.md), 7.
+7. Not tested: own servers, real disks, terabytes, days of load, clusters over several machines.
 
 ## Cost
 

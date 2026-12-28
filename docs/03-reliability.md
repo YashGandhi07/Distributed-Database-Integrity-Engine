@@ -90,6 +90,21 @@ unchanged to the branch `cassandra-6.0` (`b8351da35393`), and the experiments ga
 | Wrong reads after a replica was filled by repair | 10 | 0 | 10 | 0 |
 | Cassandra's tests of this change (5 classes, 68 tests) | | pass | | pass |
 
+**Under load with faults** (`chaos`: `QUORUM` reads and writes while one replica at a time is damaged, killed, paused, restarted or compacted):
+
+| | Time | Faults | Correct reads | Wrong | Failed |
+|---|---|---|---|---|---|
+| x86, original | 15 min | 42 | 452,280 | **234** | 0 |
+| x86, patched | 15 min | 33 | 436,051 | 0 | 11,007 |
+| x86, patched | 1 hour | 111 | 1,830,054 | 0 | 44,362 |
+| macOS, patched | 15 min | 191 | 4,520,856 | 0 | 202,664 |
+
+The hour was started three times with the same seed; one run reached the end. In the other two a node refused to start, after 54 and 46
+minutes. The log of the second shows why: the node had been stopped by `disk_failure_policy` in the middle of a compaction of one of Cassandra's own
+schema tables, and Cassandra never cleans up after that. It is a bug of the original, reproduced there without the patch
+([related bugs](../contribution/related-bugs.md), 7). The log of the first was not kept, so for that one the same cause is likely, not proven. No data was
+wrong, but the node needs an operator. **With the patch this can now happen to uncompressed tables too**, because damage stops a starting node.
+
 Files of 4.0.21, 4.1.12 and 5.0.9 were read by patched trunk there, too: 5,000 of 5,000 correct each; after damage 0 wrong and 1,435 failed.
 
 ## What it costs in availability
@@ -146,5 +161,5 @@ deletions, and repair copied them to the healthy replicas.
 | Backward compatibility | done for 4.0, 4.1 and 5.0 (above) and for the bundled legacy SSTables (`LegacySSTableTest`), which are all compressed |
 | Repeated corruption and recovery | done, up to 5 cycles |
 | Large data sets | see [performance](04-performance.md); no terabyte-scale test |
-| Long-running stress | **short**: 10 minutes. No soak over days |
+| Long-running stress | **short**: one hour on x86, 15 minutes on macOS. No soak over days |
 | Other platforms | Linux on arm64 in Docker; every experiment on x86-64 at GitHub. Not tested: real servers, network storage |

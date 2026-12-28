@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Repository | `https://github.com/YashGandhi07/IntegrityCore` (private: ask the owner for read access, or for an archive made with `git archive`) |
-| Version | the tag `v0.1.0` |
+| Version | the tag `v0.2.0` |
 | Based on | Apache Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` |
 | CI | [Actions](https://github.com/YashGandhi07/IntegrityCore/actions/workflows/ci.yml): 37 tests on Python 3.11 and 3.14, lint, secrets, dependencies. [Clusters on x86](https://github.com/YashGandhi07/IntegrityCore/actions/workflows/cluster.yml), started by hand, builds Cassandra with and without the patch and runs every experiment |
 | How it was made | with an AI assistant; disclosed in the patch as the Cassandra project asks |
