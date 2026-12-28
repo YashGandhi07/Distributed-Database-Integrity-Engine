@@ -27,11 +27,17 @@ def test_propagation_verdict(reads, on_disk, ok):
 
 
 def test_wrong_chaos_read_violates():
-    assert not all(experiments.verdict("chaos", {"counts": {"reads_wrong": 1, "reads_correct": 9, "writes_ok": 1}}).values())
+    assert not all(experiments.verdict("chaos", {"counts": {"reads_wrong": 1, "reads_correct": 9, "writes_ok": 1}, "events": []}).values())
+
+
+def test_chaos_without_damage_proves_nothing():
+    served = {"reads_correct": 9, "writes_ok": 1}
+    assert all(experiments.verdict("chaos", {"counts": served, "events": [{"action": "corrupt"}]}).values())
+    assert not all(experiments.verdict("chaos", {"counts": served, "events": [{"action": "restart"}]}).values())
 
 
 def test_a_run_that_served_nothing_does_not_pass():
-    assert not all(experiments.verdict("chaos", {"counts": {}}).values())
+    assert not all(experiments.verdict("chaos", {"counts": {}, "events": []}).values())
 
 
 def test_records_are_never_overwritten(tmp_path):

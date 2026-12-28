@@ -394,7 +394,8 @@ CHECKS = {
         "no wrong data returned": lambda r: r["reads_damaged"]["wrong"] == 0},
     "chaos": {
         "no wrong data returned": lambda r: r["counts"].get("reads_wrong", 0) == 0,
-        "requests were served": lambda r: r["counts"].get("reads_correct", 0) > 0 and r["counts"].get("writes_ok", 0) > 0},
+        "requests were served": lambda r: r["counts"].get("reads_correct", 0) > 0 and r["counts"].get("writes_ok", 0) > 0,
+        "damage was injected": lambda r: any(e["action"] == "corrupt" for e in r["events"])},
 }
 
 
