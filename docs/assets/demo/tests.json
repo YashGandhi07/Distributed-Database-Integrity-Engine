@@ -1,0 +1,380 @@
+[
+ {
+  "command": "pytest -v --no-header tests",
+  "chunks": [
+   [
+    0.16,
+    "\u001b[1m================================================ test session starts =================================================\u001b[0m\r\n\u001b[1mcollecting ... \u001b[0m"
+   ],
+   [
+    0.33,
+    "\u001b[1m\rcollected 40 items                                                                                                   \u001b[0m\r\n"
+   ],
+   [
+    0.33,
+    "\r\ntests/test_cloud.py::test_intact_storage_passes_and_old_data_is_checked_again "
+   ],
+   [
+    0.37,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                           [  2%]\u001b[0m"
+   ],
+   [
+    0.87,
+    "\r\ntests/test_cloud.py::test_each_kind_of_damage_is_reported_where_it_is[wrong-database] "
+   ],
+   [
+    0.9,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                   [  5%]\u001b[0m"
+   ],
+   [
+    1.41,
+    "\r\ntests/test_cloud.py::test_each_kind_of_damage_is_reported_where_it_is[wrong-objects] "
+   ],
+   [
+    1.43,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                    [  7%]\u001b[0m"
+   ],
+   [
+    1.93,
+    "\r\ntests/test_cloud.py::test_each_kind_of_damage_is_reported_where_it_is[wrong-restored] "
+   ],
+   [
+    1.97,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                   [ 10%]\u001b[0m"
+   ],
+   [
+    2.47,
+    "\r\ntests/test_cloud.py::test_each_kind_of_damage_is_reported_where_it_is[missing-database] "
+   ],
+   [
+    2.49,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                 [ 12%]\u001b[0m"
+   ],
+   [
+    3.0,
+    "\r\ntests/test_cloud.py::test_each_kind_of_damage_is_reported_where_it_is[missing-objects] "
+   ],
+   [
+    3.02,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                  [ 15%]\u001b[0m"
+   ],
+   [
+    3.52,
+    "\r\ntests/test_cloud.py::test_each_kind_of_damage_is_reported_where_it_is[missing-restored] "
+   ],
+   [
+    4.56,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                 [ 17%]\u001b[0m"
+   ],
+   [
+    5.06,
+    "\r\ntests/test_cloud.py::test_refusals_are_errors_not_verdicts "
+   ],
+   [
+    5.08,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                              [ 20%]\u001b[0m"
+   ],
+   [
+    5.58,
+    "\r\ntests/test_cloud.py::test_new_data_may_wait_for_the_next_backup_but_old_data_may_not "
+   ],
+   [
+    5.62,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                    [ 22%]\u001b[0m"
+   ],
+   [
+    6.12,
+    "\r\ntests/test_faults.py::test_refuses_files_outside_a_test_cluster "
+   ],
+   [
+    6.12,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                         [ 25%]\u001b[0m"
+   ],
+   [
+    6.12,
+    "\r\ntests/test_faults.py::test_fault_is_detectable_reversible_and_repeatable[bit_flip] "
+   ],
+   [
+    6.14,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                      [ 27%]\u001b[0m"
+   ],
+   [
+    6.14,
+    "\r\ntests/test_faults.py::test_fault_is_detectable_reversible_and_repeatable[zero_block] "
+   ],
+   [
+    6.16,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                    [ 30%]\u001b[0m"
+   ],
+   [
+    6.16,
+    "\r\ntests/test_faults.py::test_fault_is_detectable_reversible_and_repeatable[garbage_block] "
+   ],
+   [
+    6.17,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                 [ 32%]\u001b[0m"
+   ],
+   [
+    6.17,
+    "\r\n"
+   ],
+   [
+    6.17,
+    "tests/test_faults.py::test_fault_is_detectable_reversible_and_repeatable[truncate] "
+   ],
+   [
+    6.18,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                      [ 35%]\u001b[0m"
+   ],
+   [
+    6.18,
+    "\r\ntests/test_faults.py::test_replace_value "
+   ],
+   [
+    6.18,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                                                [ 37%]\u001b[0m"
+   ],
+   [
+    6.18,
+    "\r\ntests/test_faults.py::test_corrupt_values_sort_as_requested "
+   ],
+   [
+    6.21,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                             [ 40%]\u001b[0m"
+   ],
+   [
+    6.21,
+    "\r\ntests/test_reports.py::test_propagation_verdict[reads0-on_disk0-True] "
+   ],
+   [
+    6.21,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                   [ 42%]\u001b[0m"
+   ],
+   [
+    6.21,
+    "\r\ntests/test_reports.py::test_propagation_verdict[reads1-on_disk1-True] "
+   ],
+   [
+    6.21,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                   [ 45%]\u001b[0m"
+   ],
+   [
+    6.21,
+    "\r\ntests/test_reports.py::test_propagation_verdict[reads2-on_disk2-False] "
+   ],
+   [
+    6.21,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                  [ 47%]\u001b[0m"
+   ],
+   [
+    6.21,
+    "\r\ntests/test_reports.py::test_propagation_verdict[reads3-on_disk3-False] "
+   ],
+   [
+    6.21,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                  [ 50%]\u001b[0m"
+   ],
+   [
+    6.21,
+    "\r\ntests/test_reports.py::test_propagation_verdict[reads4-on_disk4-False] "
+   ],
+   [
+    6.21,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                  [ 52%]\u001b[0m"
+   ],
+   [
+    6.21,
+    "\r\ntests/test_reports.py::test_wrong_chaos_read_violates "
+   ],
+   [
+    6.21,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                                   [ 55%]\u001b[0m"
+   ],
+   [
+    6.21,
+    "\r\ntests/test_reports.py::test_chaos_without_damage_proves_nothing "
+   ],
+   [
+    6.21,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                         [ 57%]\u001b[0m"
+   ],
+   [
+    6.21,
+    "\r\ntests/test_reports.py::test_a_run_that_served_nothing_does_not_pass "
+   ],
+   [
+    6.21,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                     [ 60%]\u001b[0m"
+   ],
+   [
+    6.21,
+    "\r\ntests/test_reports.py::test_records_are_never_overwritten "
+   ],
+   [
+    6.21,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                               [ 62%]\u001b[0m"
+   ],
+   [
+    6.21,
+    "\r\ntests/test_reports.py::test_verify_exit_status "
+   ],
+   [
+    6.21,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                                          [ 65%]\u001b[0m"
+   ],
+   [
+    6.21,
+    "\r\ntests/test_reports.py::test_unbuilt_source_is_reported "
+   ],
+   [
+    6.22,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                                  [ 67%]\u001b[0m"
+   ],
+   [
+    6.22,
+    "\r\ntests/test_reports.py::test_report_of_the_committed_evidence "
+   ],
+   [
+    6.23,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                            [ 70%]\u001b[0m"
+   ],
+   [
+    6.23,
+    "\r\ntests/test_reports.py::test_parse_stress "
+   ],
+   [
+    6.23,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                                                [ 72%]\u001b[0m"
+   ],
+   [
+    6.23,
+    "\r\ntests/test_reports.py::test_usage_measures_this_process "
+   ],
+   [
+    6.53,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                                 [ 75%]\u001b[0m"
+   ],
+   [
+    6.53,
+    "\r\ntests/test_reports.py::test_the_benchmark_waits_until_replaced_files_are_gone "
+   ],
+   [
+    6.74,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                           [ 77%]\u001b[0m"
+   ],
+   [
+    6.74,
+    "\r\ntests/test_reports.py::test_only_unfinished_transactions_are_cleared "
+   ],
+   [
+    6.75,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                    [ 80%]\u001b[0m"
+   ],
+   [
+    6.75,
+    "\r\ntests/test_reports.py::test_startup_is_judged_by_the_intact_node_and_by_wrong_reads "
+   ],
+   [
+    6.75,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                     [ 82%]\u001b[0m"
+   ],
+   [
+    6.75,
+    "\r\ntests/test_sstable.py::test_intact_file_is_accepted "
+   ],
+   [
+    6.81,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                                     [ 85%]\u001b[0m"
+   ],
+   [
+    6.81,
+    "\r\ntests/test_sstable.py::test_every_bit_flip_is_found_in_its_chunk "
+   ],
+   [
+    6.91,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                        [ 87%]\u001b[0m"
+   ],
+   [
+    6.91,
+    "\r\ntests/test_sstable.py::test_compressed "
+   ],
+   [
+    7.01,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                                                  [ 90%]\u001b[0m"
+   ],
+   [
+    7.01,
+    "\r\n"
+   ],
+   [
+    7.01,
+    "tests/test_sstable.py::test_truncated_file "
+   ],
+   [
+    7.01,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                                              [ 92%]\u001b[0m"
+   ],
+   [
+    7.01,
+    "\r\ntests/test_sstable.py::test_missing_or_invalid_checksum_file_is_not_ok "
+   ],
+   [
+    7.01,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                  [ 95%]\u001b[0m"
+   ],
+   [
+    7.01,
+    "\r\ntests/test_sstable.py::test_checksums_are_rebuilt_only_if_the_digest_proves_the_data "
+   ],
+   [
+    7.01,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                    [ 97%]\u001b[0m"
+   ],
+   [
+    7.01,
+    "\r\ntests/test_sstable.py::test_compressed_files_are_not_touched "
+   ],
+   [
+    7.01,
+    "\u001b[32mPASSED\u001b[0m\u001b[32m                                            [100%]\u001b[0m"
+   ],
+   [
+    7.02,
+    "\r\n"
+   ],
+   [
+    7.02,
+    "\r\n"
+   ],
+   [
+    7.02,
+    "\u001b[32m================================================= \u001b[32m\u001b[1m40 passed\u001b[0m\u001b[32m in 6.86s\u001b[0m\u001b[32m =================================================\u001b[0m\r\n"
+   ],
+   [
+    7.06,
+    ""
+   ]
+  ],
+  "status": 0,
+  "seconds": 7.1
+ },
+ {
+  "command": ". ./env.sh && cd upstream/cassandra-patched16 && icant testsome -Dtest.name=org.apache.cassandra.io.sstable.SilentCorruptionTest | grep -E 'Tests run|^BUILD'",
+  "chunks": [
+   [
+    11.7,
+    "[junit-timeout] Testsuite: org.apache.cassandra.io.sstable.SilentCorruptionTest-_jdk17 Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.873 sec\r\n"
+   ],
+   [
+    11.85,
+    "BUILD SUCCESSFUL\r\n"
+   ],
+   [
+    11.85,
+    ""
+   ]
+  ],
+  "status": 0,
+  "seconds": 11.9
+ }
+]

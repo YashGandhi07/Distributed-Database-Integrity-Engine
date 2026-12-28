@@ -3,6 +3,8 @@
 IntegrityCore has two independent parts: a patch for Apache Cassandra, and a toolkit that judges any Cassandra build from
 the outside. The toolkit shares no code with Cassandra.
 
+As pictures: [test setup](assets/diagrams/cluster.png), [verification](assets/diagrams/verification.png), [spread of damage](assets/diagrams/propagation.png). They are drawn by `docs/assets/make.mjs`.
+
 ```mermaid
 flowchart LR
   subgraph toolkit [integritycore, Python]

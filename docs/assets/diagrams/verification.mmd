@@ -1,0 +1,14 @@
+flowchart TB
+  A["Read, compaction, scrub or repair<br/>needs bytes of an uncompressed Data.db"] --> B["RandomAccessReader asks for the chunk"]
+  B --> C{"CRC.db present<br/>when the file was opened?"}
+  C -- "no" --> D["warning in the log,<br/>bytes used unchecked"]
+  C -- "yes" --> E["ChecksummedChunkReader reads the whole chunk:<br/>16 KiB, or 64 KiB in files from before the patch"]
+  E --> F{"CRC32 of the chunk<br/>= entry in CRC.db?"}
+  F -- "equal" --> G["bytes go to the caller"]
+  F -- "different" --> H["CorruptSSTableException"]
+  H --> I["SSTable marked suspect,<br/>this replica returns an error"]
+  I --> J["nodetool scrub --skip-corrupted, then repair:<br/>data comes back from healthy replicas"]
+  classDef bad fill:#fdeceb,stroke:#c22b2c,color:#191919
+  classDef good fill:#e9f5ea,stroke:#006c10,color:#191919
+  class H,I bad
+  class G,J good
