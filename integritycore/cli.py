@@ -116,6 +116,17 @@ def _verify(args) -> bool:
     return not bad
 
 
+def _rebuild_checksums(args) -> bool:
+    for path in args.files:
+        try:
+            sstable.rebuild_checksums(path)
+        except ValueError as e:
+            print(f"refused {path}: {e}", file=sys.stderr)
+            return False
+        print(f"rebuilt the checksums of {path}")
+    return True
+
+
 def _cloud(args) -> bool:
     server, started = cloud.Cloud(args.url, os.environ.get("INTEGRITYCORE_CLOUD_TOKEN", "")), time.monotonic()
     result = cloud.verify(server, args.ledger, wait=args.wait, backup_hours=args.backup_hours)
@@ -140,7 +151,8 @@ def _bench(args) -> bool:
     return bench.main(args) == 0
 
 
-COMMANDS = {"run": _run, "replay": _replay, "compatibility": _compatibility, "verify": _verify, "cloud": _cloud, "report": _report, "bench": _bench}
+COMMANDS = {"run": _run, "replay": _replay, "compatibility": _compatibility, "verify": _verify, "rebuild-checksums": _rebuild_checksums,
+            "cloud": _cloud, "report": _report, "bench": _bench}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -157,6 +169,8 @@ def main(argv: list[str] | None = None) -> int:
     summary = commands.add_parser("report", help="summarise recorded runs as Markdown")
     summary.add_argument("records", type=Path, nargs="+")
 
+    rebuild = commands.add_parser("rebuild-checksums", help="write a damaged CRC.db again, if Digest.crc32 proves the data intact; stop the node first")
+    rebuild.add_argument("files", type=Path, nargs="+", help="Data.db files")
     remote = commands.add_parser("cloud", help="verify a PersonalCloud server from outside; token in INTEGRITYCORE_CLOUD_TOKEN")
     remote.add_argument("url")
     remote.add_argument("--ledger", type=Path, default=Path.home() / ".integritycore" / "cloud-ledger.json", help="this program's own record of what it wrote")

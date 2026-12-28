@@ -88,7 +88,9 @@ def _chaos(r: dict) -> str:
 
 def _startup(r: dict) -> str:
     return "; ".join(f"{c['damaged']}: " + (f"starts, {c['reads']['correct']} correct, {c['reads']['wrong']} wrong, {c['reads']['missing']} missing, "
-                                             f"{c['reads']['failed']} failed" if c["started"] else "refuses to start") for c in r["cases"])
+                                             f"{c['reads']['failed']} failed" if c["started"] else "refuses to start"
+                                             + (f", {c['reads_after_rebuild']['correct']} correct after rebuilding"
+                                                if "reads_after_rebuild" in c else "")) for c in r["cases"])
 
 
 SUMMARIES = {"cloud": _cloud, "propagation": _propagation, "streaming": _streaming, "compaction": _compaction, "random-faults": _random_faults,

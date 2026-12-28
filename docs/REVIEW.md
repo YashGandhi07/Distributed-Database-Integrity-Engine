@@ -5,7 +5,7 @@
 | Repository | `https://github.com/YashGandhi07/IntegrityCore` (private: ask the owner for read access, or for an archive made with `git archive`) |
 | Version | the tag `v0.2.0` |
 | Based on | Apache Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` |
-| CI | [Actions](https://github.com/YashGandhi07/IntegrityCore/actions/workflows/ci.yml): 38 tests on Python 3.11 and 3.14, lint, secrets, dependencies. [Clusters on x86](https://github.com/YashGandhi07/IntegrityCore/actions/workflows/cluster.yml), started by hand, builds Cassandra with and without the patch and runs every experiment |
+| CI | [Actions](https://github.com/YashGandhi07/IntegrityCore/actions/workflows/ci.yml): 40 tests on Python 3.11 and 3.14, lint, secrets, dependencies. [Clusters on x86](https://github.com/YashGandhi07/IntegrityCore/actions/workflows/cluster.yml), started by hand, builds Cassandra with and without the patch and runs every experiment |
 | How it was made | with an AI assistant; disclosed in the patch as the Cassandra project asks |
 | Upstream | not submitted, not reviewed by Apache |
 
@@ -29,7 +29,7 @@
 
 1. Can a reader ever see data for which the checksum isn't written yet (`ChecksummedSequentialWriter`, early open)?
 2. Is the lifetime of the native memory in `ChunkChecksums` right in every path that fails?
-3. Should an unreadable `CRC.db` stop the node, as it does now and as `CompressionInfo.db` does, or only give a warning?
+3. Should an unreadable `CRC.db` stop the node, as it does now and as `CompressionInfo.db` does, only give a warning, or rebuild the file when `Digest.crc32` matches ([trade-offs](03-reliability.md))?
 4. Is there a kind of read of an uncompressed `Data.db` that still goes around the check?
 5. Do the measurements support the sentences written about them?
 
@@ -40,7 +40,7 @@ They will be published with their answers. What nobody outside has checked is ca
 
 | Command | Expect | About |
 |---|---|---|
-| `pytest -q` | 38 passed | 10 s |
+| `pytest -q` | 40 passed | 10 s |
 | `integritycore report evidence/*/*.json` and `python evidence/totals.py` | every number of the documents, computed again from the records | seconds |
 | Setup in the [README](../README.md), then `integritycore run propagation --source upstream/cassandra --seed 1` | exit status 1: the original returns and spreads wrong values | 2 min after the build |
 | the same with `upstream/cassandra-patched` | exit status 0 | 2 min |

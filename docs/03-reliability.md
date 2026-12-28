@@ -123,8 +123,22 @@ Files of 4.0.21, 4.1.12 and 5.0.9 were read by patched trunk there, too: 5,000 o
 
 The file of checksums is `CRC.db`, or `CompressionInfo.db` for LZ4. **So the patch adds a risk: with an empty or damaged beginning of `CRC.db` the node
 doesn't start, although the data is intact.** The original never opens that file. Compressed tables have always had the same risk, and more of it.
-Way out: delete that one `CRC.db`. The node then starts, the row "missing", and reads that file unchecked until compaction or
-`nodetool upgradesstables -a` writes it again. First make sure with `sstableverify` on a copy, or by comparing with another replica, that the data itself is good.
+
+
+**Way out, with verification still on:** `integritycore rebuild-checksums …-Data.db` while the node is stopped. `Digest.crc32` is a second checksum, over the
+whole data file. Only if it matches, which proves that the data is what Cassandra wrote, `CRC.db` is calculated again. In the test above both refused nodes then
+started with 1,000 of 1,000 values correct, and the file was the same as Cassandra's, byte for byte. If the digest doesn't match or is missing, the command refuses:
+new checksums would hide real damage. Then the file has to come from another replica (`nodetool repair` after removing it) or from a backup.
+Cassandra's own tools don't help here: `sstableverify` and `sstablescrub` of the patched build stop at the same `CRC.db`, and `sstablescrub` still reports success.
+
+What the patch could do instead, and why it doesn't:
+
+| A damaged `CRC.db` at startup | For | Against |
+|---|---|---|
+| **Stop the node** (now) | Nobody runs unprotected without knowing; the same as for compressed tables | One small damaged file stops a node whose data is good, until an operator acts |
+| Start with a warning, read unchecked | Available | The protection is gone, silently for whoever doesn't read logs. **Rejected** as a lasting answer. Deleting `CRC.db` by hand has the same effect: only for an emergency, and until the file is rebuilt |
+| Skip the file | Available | Its data would be missing from reads. Rejected |
+| Rebuild it inside Cassandra if the digest matches | Safe and automatic | Reads the whole file, minutes for large ones, during startup; new behaviour the maintainers would have to want. The best candidate for later |
 
 ## What it costs in availability
 

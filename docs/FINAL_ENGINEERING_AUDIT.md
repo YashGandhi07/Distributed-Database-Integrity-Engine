@@ -29,7 +29,7 @@ Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` (four commits, contain
 | Cassandra 6.0 | branch `cassandra-6.0`, `b8351da35393` | **Verified** for `propagation`, `compaction`, `random-faults`, `recovery`, `streaming` and the 68 tests | `evidence/x86-6.0/`. The source changes apply unchanged; `NEWS.txt` and `CHANGES.txt` need their own text. They don't apply to 5.0 |
 | Recovery of damaged data | | **Verified** | 40 of 40 cycles brought all values back with the patch, 0 of 31 without |
 | Existing tests of Cassandra | `linux/regression.sh` | **Partially verified** | 397 classes around storage, 3,843 tests, pass; 23 skipped by Cassandra. The complete suites need CI capacity |
-| Fault injection toolkit | `integritycore/` | **Verified** | 38 tests in CI; every run repeatable by seed |
+| Fault injection toolkit | `integritycore/` | **Verified** | 40 tests in CI; every run repeatable by seed |
 | Benchmarks | `docs/04-performance.md` | **Partially verified** | one Mac (macOS, and Linux in Docker) and shared x86 machines; no real servers. 60 measurements on each Linux with exact CPU times: original, patched, `NoopCompressor`, LZ4 |
 | PersonalCloud connector | `integritycore/cloud.py` | **Verified** | `tests/test_cloud.py` in CI; 27 December against the live server: 42 correct, 0 wrong, 3 not yet in a backup |
 | Reads that repair damage by themselves | | **Not implemented** | a damaged read fails; the operator scrubs and repairs |
@@ -39,7 +39,7 @@ Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` (four commits, contain
 ## Commands
 
 ```bash
-pytest -q                                                        # 38 passed
+pytest -q                                                        # 40 passed
 linux/run.sh setup                                               # copies the built trees into a Docker volume
 linux/run.sh integritycore run propagation --source upstream/cassandra-patched --seed 2026
 linux/regression.sh cassandra-patched16 3                        # 397 classes, about 80 minutes

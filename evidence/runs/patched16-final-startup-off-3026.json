@@ -7,8 +7,8 @@
   "compression": "off",
   "keys": 1000
  },
- "time": "2026-12-28T03:03:32+00:00",
- "seconds": 31.8,
+ "time": "2026-12-28T03:40:28+00:00",
+ "seconds": 39.5,
  "environment": {
   "cassandra_commit": "8890aacaf26083fbeac7aa5b214586416dde3e5e",
   "cassandra_branch": "CASSANDRA-12682-16k/trunk",
@@ -20,7 +20,8 @@
  },
  "checks": {
   "an intact node starts": true,
-  "no wrong data returned": true
+  "no wrong data returned": true,
+  "rebuilt checksums bring everything back": true
  },
  "result": {
   "cases": [
@@ -40,7 +41,7 @@
    {
     "damaged": "a value in the data",
     "started": true,
-    "seconds": 3.2,
+    "seconds": 3.8,
     "reads": {
      "correct": 924,
      "wrong": 0,
@@ -72,6 +73,14 @@
    {
     "damaged": "checksums empty",
     "started": false,
+    "reads_after_rebuild": {
+     "correct": 1000,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "verified_after_rebuild": true,
     "errors": [
      "CorruptSSTableException",
      "EOFException"
@@ -80,6 +89,14 @@
    {
     "damaged": "first bytes of the checksums",
     "started": false,
+    "reads_after_rebuild": {
+     "correct": 1000,
+     "wrong": 0,
+     "missing": 0,
+     "failed": 0,
+     "errors": {}
+    },
+    "verified_after_rebuild": true,
     "errors": [
      "CorruptSSTableException",
      "IOException"

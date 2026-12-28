@@ -10,7 +10,7 @@ submitted to Apache. What was verified, and how: [the audit](FINAL_ENGINEERING_A
 | Patch, 4 commits | `contribution/*.patch`; branch `CASSANDRA-12682-16k/trunk` in `upstream/cassandra-patched16` | complete, own tests pass |
 | Patch, first commit only | branch `CASSANDRA-12682/trunk` in `upstream/cassandra-patched` | complete, used for comparison |
 | Unmodified Cassandra | `upstream/cassandra`, trunk `c2432d3e5ce6`, plus our untracked tests | reference |
-| Toolkit | `integritycore/`, `tests/` | complete, 38 tests |
+| Toolkit | `integritycore/`, `tests/` | complete, 40 tests |
 | Evidence | `evidence/*/*.json` | committed; `python evidence/totals.py` adds it up |
 | Lessons | `docs/learning/` | 20 |
 

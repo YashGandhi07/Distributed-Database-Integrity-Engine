@@ -389,6 +389,12 @@ def startup(cluster: Cluster, seed: int, compression: str = "off", keys: int = 1
                 case["reads"] = read_all(session, data, ConsistencyLevel.ALL)
         except NodeExited:
             case["started"] = False
+            if compression == "off":  # the way out, without giving up verification
+                sstable.rebuild_checksums(path)
+                node.start()
+                with cluster.connect() as session:
+                    case["reads_after_rebuild"] = read_all(session, data, ConsistencyLevel.ALL)
+                case["verified_after_rebuild"] = sstable.verify(path).ok and sums.read_bytes() == whole  # as Cassandra wrote it, byte for byte
         with (node.root / "console.log").open("rb") as f:
             f.seek(before)
             case["errors"] = sorted(set(re.findall(r"\w+(?:Exception|Error)(?=:)", f.read().decode(errors="replace"))))
@@ -457,7 +463,9 @@ CHECKS = {
         "all checksums valid after recovery": lambda r: all(not c["files_failing_checksums"] for c in r["cycles"])},
     "startup": {
         "an intact node starts": lambda r: r["cases"][0]["started"] and _complete(r["cases"][0]["reads"]),
-        "no wrong data returned": lambda r: all(c["reads"]["wrong"] == 0 for c in r["cases"] if c["started"])},
+        "no wrong data returned": lambda r: all(c["reads"]["wrong"] == 0 for c in r["cases"] if c["started"]),
+        "rebuilt checksums bring everything back": lambda r: all(_complete(c["reads_after_rebuild"]) and c["verified_after_rebuild"]
+                                                                 for c in r["cases"] if "reads_after_rebuild" in c)},
     "compatibility": {
         "old files are readable": lambda r: _complete(r["reads_intact"]),
         "no wrong data returned": lambda r: r["reads_damaged"]["wrong"] == 0},
