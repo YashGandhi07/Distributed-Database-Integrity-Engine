@@ -75,6 +75,23 @@ Uncompressed tables written by **4.1.12** and **5.0.9** (file version `nb`) were
 values correct. After damaging 5 values: 0 wrong, 862 reads fail. On Linux the same was done with files of **4.0.21**, 4.1.12 and
 5.0.9: 5,000 of 5,000 correct, and after damage 0 wrong and 1,436 failed for each. (4.0.21 does not start on Apple silicon.)
 
+### x86-64, and Cassandra 6.0
+
+Every experiment was repeated with a new seed on GitHub's x86-64 machines, on both builds of trunk. The patch's source changes also apply
+unchanged to the branch `cassandra-6.0` (`b8351da35393`), and the experiments gave the same there. They do not apply to `cassandra-5.0`.
+
+| | Trunk, original | Trunk, patched | 6.0, original | 6.0, patched |
+|---|---|---|---|---|
+| Wrong reads after damaging 10 values on one replica | 10 | 0 | 10 | 0 |
+| Healthy replicas damaged by read repair | 2 | 0 | 2 | 0 |
+| Damaged values hidden by compaction | 10 of 10 | 0 | 10 of 10 | 0 |
+| Random faults with wrong or missing data | 20 of 40 | 0 of 40 | 20 of 40 | 0 of 40 |
+| Cycles of damage and recovery that brought all data back | 0 of 10 | 10 of 10 | 0 of 10 | 10 of 10 |
+| Wrong reads after a replica was filled by repair | 10 | 0 | 10 | 0 |
+| Cassandra's tests of this change (5 classes, 68 tests) | | pass | | pass |
+
+Files of 4.0.21, 4.1.12 and 5.0.9 were read by patched trunk there, too: 5,000 of 5,000 correct each; after damage 0 wrong and 1,435 failed.
+
 ## What it costs in availability
 
 **A damaged replica now fails reads instead of lying.** One damaged byte makes 64 KiB of that replica unreadable. The files
@@ -130,4 +147,4 @@ deletions, and repair copied them to the healthy replicas.
 | Repeated corruption and recovery | done, up to 5 cycles |
 | Large data sets | see [performance](04-performance.md); no terabyte-scale test |
 | Long-running stress | **short**: 10 minutes. No soak over days |
-| Other platforms | Linux on arm64 in Docker; `propagation` and `compaction` on x86-64 at GitHub. Not tested: real servers, network storage |
+| Other platforms | Linux on arm64 in Docker; every experiment on x86-64 at GitHub. Not tested: real servers, network storage |

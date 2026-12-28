@@ -3,6 +3,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
+UNPATCHED = {"c2432d3e5ce6734d5fd0228838b1ee3db2dd5459", "b8351da35393a2b006d8746dc93e50ee6375bdb1"}  # trunk and 6.0
 
 def reads(x) -> Counter:
     """All read results inside a record, however deep."""
@@ -25,7 +26,7 @@ def main() -> None:
         if "rounds" in r:
             bench += sum(x["result"]["read"]["partitions"] for x in r["rounds"])
             continue
-        build = "patched" if "patched" in r["label"] else f"original, {r['parameters'].get('compression', 'off')}"
+        build = f"original, {r['parameters'].get('compression', 'off')}" if r["environment"]["cassandra_commit"] in UNPATCHED else "patched"
         total[build] = total.get(build, Counter()) + reads(r["result"])
         runs[build] += 1
         passed[build] += all(r["checks"].values())

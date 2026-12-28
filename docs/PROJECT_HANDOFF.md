@@ -10,8 +10,8 @@ submitted to Apache. What was verified, and how: [the audit](FINAL_ENGINEERING_A
 | Patch, 4 commits | `contribution/*.patch`; branch `CASSANDRA-12682-16k/trunk` in `upstream/cassandra-patched16` | complete, own tests pass |
 | Patch, first commit only | branch `CASSANDRA-12682/trunk` in `upstream/cassandra-patched` | complete, used for comparison |
 | Unmodified Cassandra | `upstream/cassandra`, trunk `c2432d3e5ce6`, plus our untracked tests | reference |
-| Toolkit | `integritycore/`, `tests/` | complete, 34 tests |
-| Evidence | `evidence/runs/*.json` | committed |
+| Toolkit | `integritycore/`, `tests/` | complete, 36 tests |
+| Evidence | `evidence/*/*.json` | committed; `python evidence/totals.py` adds it up |
 | Lessons | `docs/learning/` | 20 |
 
 `upstream/` and `.tools/` are not in git: they are large and can be created again (README, setup).
@@ -77,13 +77,15 @@ one place to keep correct.
 | Test classes "crashed" on Linux | the memory limit of the containers | run alone; they pass |
 | Benchmark showed no cost | the load generator was the limit | compare CPU per operation |
 | No measurement of disk reads without administrator rights | `purge` needs them | `msync(MS_INVALIDATE)` for one file |
+| The benchmark crashed on x86 | Cassandra deletes replaced files a moment after the compaction reports success | wait until one file is left |
+| `chaos` passed on x86 without damaging anything | a restart takes most of a minute there, so 60 seconds had two events | a run without damage is a violation now; 15 minutes on x86 |
 | 4.0.21 does not start | its JNA has no library for Apple silicon | run on Linux |
 
 ## Open work, in order of value
 
 1. Ask the maintainers on CASSANDRA-12682 before investing more.
 2. Complete CI of Cassandra.
-3. x86 servers with real disks.
+3. Own servers with real disks. (Virtual x86 machines at GitHub are done.)
 4. Submit the two reader fixes, the digest and scrub separately ([related bugs](../contribution/related-bugs.md)).
 5. A soak test over days, a data set of hundreds of gigabytes.
 6. `bti` does not mark a file suspect when a partition header is damaged.

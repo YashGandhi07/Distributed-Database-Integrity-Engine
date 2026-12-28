@@ -20,7 +20,7 @@ A box is ticked only when there is evidence for it.
 - [x] Propagation, compaction, random faults, recovery, concurrent chaos, old file versions 4.1 and 5.0
 - [x] Performance: 3 builds, 5 rounds, cached and from disk ([results](docs/04-performance.md))
 - [x] Linux, on arm64 in Docker: every experiment, benchmark and Cassandra's storage tests
-- [x] Linux on x86-64: build, propagation and compaction, on GitHub's machines
+- [x] Linux on x86-64, on GitHub's machines: every experiment, benchmark, and the tests of this change; Cassandra 6.0 as well
 - [ ] Benchmarks on real servers
 - [x] Network partitions with both sides in use (inside one process)
 - [x] Compared with the workarounds `NoopCompressor` and LZ4
@@ -29,9 +29,9 @@ A box is ticked only when there is evidence for it.
 - [x] Files of 4.0, on Linux
 
 ## Phase 5: toolkit
-- [x] Fault injection, offline verification, clusters, replay, benchmark, reports, command line, 34 tests
+- [x] Fault injection, offline verification, clusters, replay, benchmark, reports, command line, 36 tests
 - [x] CI configuration written
-- [x] CI executed on GitHub
+- [x] CI executed on GitHub, with lint, secret scan and dependency check
 - [x] PersonalCloud connector, independent of Cassandra
 
 ## Phase 6: upstream package
