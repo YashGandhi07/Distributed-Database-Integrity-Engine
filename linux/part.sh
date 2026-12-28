@@ -8,7 +8,7 @@ mkdir -p runs; lscpu | head -20 > runs/machine.txt; free -h >> runs/machine.txt
 java_tests() { # TARGET CLASS...: Cassandra's own test runner; a class that didn't run is a failure, too
   local target=$1 c; shift
   for c in "$@"; do
-    (cd upstream/patched && ant -q "$target" "-Dtest.name=$c" > "../../runs/java-${c##*.}.log" 2>&1)
+    (cd upstream/patched && ant "$target" "-Dtest.name=$c" > "../../runs/java-${c##*.}.log" 2>&1)
     grep -hE "Tests run|FAILED" "runs/java-${c##*.}.log" | tee -a runs/java.txt
     grep -qE "Tests run: [1-9][0-9]*, Failures: 0, Errors: 0" "runs/java-${c##*.}.log" && ! grep -qE "Failures: [1-9]|Errors: [1-9]" "runs/java-${c##*.}.log" || return 1
   done
