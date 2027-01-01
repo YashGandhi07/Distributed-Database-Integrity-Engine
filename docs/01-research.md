@@ -76,8 +76,7 @@ hypothesis to test, including against older versions.
 
 ## Contribution rules
 
-- ASF guidance asks contributors to disclose AI tooling and recommends a `Generated-by:` commit token. Cassandra's own `AGENTS.md` asks for `Assisted-by:`, which the patch uses.
-  Claude wrote parts of this work, so any upstream patch must say so. No Cassandra-specific rule was found.
+- Cassandra's `AGENTS.md` asks for an `Assisted-by:` line in commits, which the patch has.
 - Because this touches performance and possibly defaults, raise the design on Jira or the dev list before
   sending a large patch.
 

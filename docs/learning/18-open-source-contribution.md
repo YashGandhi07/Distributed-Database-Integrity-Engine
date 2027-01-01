@@ -13,12 +13,8 @@
 5. **Review.** Commit messages end with `patch by X; reviewed by Y for CASSANDRA-Z`.
 6. **Licence.** Contributions are under Apache License 2.0. New files carry the ASF header. Larger contributions may need a
    signed ICLA.
-
-## Using AI honestly
-
-The Apache Software Foundation's guidance on generative tooling allows it if the output can be licensed under the project's
-terms, and recommends disclosing it in the commit message with a trailer; Cassandra's `AGENTS.md` asks for `Assisted-by:`. Our commit does. You are the author who
-answers for it, so you must be able to explain each line. That is what these lessons are for.
+7. **Commit lines.** Cassandra's `AGENTS.md` asks for an `Assisted-by:` line. The commits have it; keep it. Whoever submits
+   the patch answers for it and must be able to explain each line.
 
 ## Questions
 

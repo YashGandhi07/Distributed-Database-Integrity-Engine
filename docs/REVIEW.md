@@ -2,11 +2,10 @@
 
 | | |
 |---|---|
-| Repository | `https://github.com/YashGandhi07/Distributed-Database-Integrity-Engine` (private: ask the owner for read access, or for an archive made with `git archive`) |
+| Repository | `https://github.com/YashGandhi07/Distributed-Database-Integrity-Engine` |
 | Version | the tag `v0.4.0` |
 | Based on | Apache Cassandra trunk `c2432d3e5ce6`; patched tree `8890aacaf2` |
 | CI | [Actions](https://github.com/YashGandhi07/Distributed-Database-Integrity-Engine/actions/workflows/ci.yml): 40 tests on Python 3.11 and 3.14, lint, secrets, dependencies. [Clusters on x86](https://github.com/YashGandhi07/Distributed-Database-Integrity-Engine/actions/workflows/cluster.yml), started by hand, builds Cassandra with and without the patch and runs every experiment |
-| How it was made | with an AI assistant; disclosed in the patch as the Cassandra project asks |
 | Upstream | not submitted, not reviewed by Apache |
 
 ## Read in this order

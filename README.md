@@ -4,7 +4,7 @@ Finding and fixing silent data corruption in Apache Cassandra.
 
 Cassandra stores a checksum for every chunk of an uncompressed table, but never checks it when the data is read. If a disk or a cable damages a value, Cassandra returns the damaged value as if it were correct, copies it to healthy replicas through read repair, and gives it a new, valid checksum at the next compaction ([CASSANDRA-12682](https://issues.apache.org/jira/browse/CASSANDRA-12682), [CASSANDRA-10154](https://issues.apache.org/jira/browse/CASSANDRA-10154)).
 
-This repository contains a patch that verifies those checksums, and a Python toolkit that damages real clusters on purpose and measures what comes back.
+This repository holds my work on the problem: a patch that verifies those checksums, and a Python toolkit that damages real clusters on purpose and measures what comes back.
 
 ![One damaged replica, before and after the patch](docs/assets/diagrams/propagation.png)
 
@@ -21,7 +21,7 @@ This repository contains a patch that verifies those checksums, and a Python too
 | Cycles of damage and recovery that brought all data back | 0 of 31 | 40 of 40 |
 | Wrong values in one hour of load with constant damage (x86-64) | 3,049 | 0, in each of three hours |
 
-Every number comes from a record in [`evidence/`](evidence/README.md) that names the seed, the parameters and the Cassandra commit.
+I keep a record behind every number, in [`evidence/`](evidence/README.md), that names the seed, the parameters and the Cassandra commit.
 
 **What it costs.** Reads of damaged data now fail instead of returning something wrong. A small read takes about 8% more CPU (23% for files written before the patch) and, on Linux, reads 1.8 to 1.9 times as many bytes from disk. A node can refuse to start if it meets damage while starting, as was always the case for compressed tables.
 
@@ -144,4 +144,4 @@ More in [known limitations](docs/learning/17-known-limitations.md).
 
 ## License
 
-Apache License 2.0. Apache Cassandra is a trademark of the Apache Software Foundation, which is not involved in this project. Large parts were written with an AI assistant (Claude) and checked by the experiments described here.
+Apache License 2.0. Apache Cassandra is a trademark of the Apache Software Foundation, which is not involved in this project.

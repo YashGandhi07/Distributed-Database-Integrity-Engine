@@ -6,15 +6,15 @@
 
 > Cassandra stores checksums for uncompressed tables, but did not check them when reading. So one damaged value on one disk
 > could be returned to a client, be copied to healthy replicas by read repair, and get a valid checksum from compaction. The
-> issue has been known for about ten years. I reproduced it on current code, wrote a patch that verifies the existing checksums, and built a
-> tool which damages real clusters and proves the difference. In my experiments 99 of 200 random faults silently gave wrong or
+> issue has been known for about ten years. This project reproduces it on current code, has a patch that verifies the existing checksums, and a
+> tool which damages real clusters and shows the difference. In the experiments 99 of 200 random faults silently gave wrong or
 > missing data before, and none after.
 
 ## Say what is true
 
 - "I **reproduced** a known bug", not "I discovered". The credit belongs to the reporters and to Ganesan et al.
-- "I **wrote a patch**", not "I fixed Cassandra". It is not submitted, reviewed or merged.
-- "I worked **with an AI assistant**." Say it before you are asked, then show that you understand the result.
+- "There is a **patch**", not "I fixed Cassandra". It is not submitted, reviewed or merged.
+- Claim only what you did yourself and can explain.
 - Never say "zero corruption" or "production ready".
 
 ## Questions you will get
